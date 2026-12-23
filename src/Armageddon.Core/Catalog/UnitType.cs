@@ -1,0 +1,54 @@
+using System.Text.RegularExpressions;
+
+namespace Armageddon.Core
+{
+    public sealed class UnitType
+    {
+        public static readonly string[] Factions =
+        {
+            "Steel Legion",
+            "Orks",
+            "Blood Angels",
+            "Salamanders",
+            "Ultramarines"
+        };
+        public static readonly string[] Classes =
+        {
+            "",
+            "Infantry",
+            "Heavy Infantry",
+            "Walker",
+            "Heavy Walker",
+            "Vehicle",
+            "Heavy Vehicle",
+            "Tank",
+            "Heavy Tank",
+            "Artillery",
+            "Aircraft",
+            "Stationary",
+            "Titan",
+            "Transport"
+        };
+        public int Id, Faction, Class, Size, Hp;
+        public string Name, Full, Image, Traits, Search, Weapons;
+        public string Cost, MovementType, Movement, Sight, Initiative, Melee, Ranged, Defense;
+        public Weapon[] Armament;
+        public override string ToString()
+        {
+            return Name;
+        }
+
+        public bool Special
+        {
+            get
+            {
+                return Regex.IsMatch(Traits, "nopurchase|unique|yarrick|heroic", RegexOptions.IgnoreCase) || Class == 11;
+            }
+        }
+
+        public bool CanCarry(UnitType infantry)
+        {
+            return Class == 13 && Faction == infantry.Faction && infantry.Class <= 2 && !infantry.Traits.ToLowerInvariant().Contains("notransport") && (!infantry.Traits.ToLowerInvariant().Contains("heavypull") || Traits.ToLowerInvariant().Contains("heavypull"));
+        }
+    }
+}

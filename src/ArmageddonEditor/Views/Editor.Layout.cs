@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using Armageddon.Core;
+
+namespace Armageddon
+{
+    internal sealed partial class Editor
+    {
+        void BuildHeader()
+        {
+            var top = Put(this, new Panel { BackColor = Ink }, 20, 10, 1016, 90);
+            top.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
+            MakeLabel(top, "ARMAGEDDON", 0, 0, 240, 36, Gold, 18, true);
+            MakeLabel(top, "CAMPAIGN SAVE EDITOR", 2, 35, 216, 20, Muted, 9, true);
+            sourceTitle = MakeLabel(top, "CAMPAIGN SAVE", 247, 2, 370, 20, Muted, 9, true);
+            saves = MakeCombo(top, 250, 28, 331);
+            saves.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            saves.DropDownWidth = 550;
+            saves.SelectionChangeCommitted += (s, e) => LoadPath(paths[saves.SelectedIndex]);
+            MakeButton(top, "Browse…", 592, 25, 88, 31, Browse).Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MakeButton(top, "Refresh", 688, 25, 81, 31, () => RefreshFiles(source)).Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MakeButton(top, "Roster", 777, 25, 81, 31, ShowRoster).Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lostUnits = MakeButton(top, "Lost units", 866, 25, 150, 31, ShowLosses);
+            lostUnits.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            lostUnits.ForeColor = Gold;
+            lostUnits.Enabled = false;
+            hints.SetToolTip(lostUnits, "Inspect casualties and queue selected units for revival.");
+            summary = MakeLabel(top, "Open a campaign save to begin.", 0, 60, 740, 27, White, 10, true);
+            summary.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
+            mode = MakeLabel(top, "", 740, 60, 276, 27, Green, 9, true);
+            mode.TextAlign = ContentAlignment.MiddleRight;
+            mode.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        }
+
+        void BuildCatalog(Panel left)
+        {
+            total = MakeLabel(left, "UNIT CATALOG", 12, 8, 229, 24, Gold, 10, true);
+            collapse = MakeButton(left, "Collapse all", 264, 6, 114, 28, () =>
+            {
+                if (units.Nodes.Cast<TreeNode>().Any(n => n.IsExpanded))
+                {
+                    units.CollapseAll();
+                    PreviewUnit();
+                }
+                else
+                    units.ExpandAll();
+                SyncGroups();
+            });
+            collapse.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            MakeLabel(left, "Search", 14, 41, 65, 26, Muted);
+            query = Put(left, new TextBox { BackColor = Field, ForeColor = White, BorderStyle = BorderStyle.FixedSingle, AccessibleName = "Search by name, ID or weapon" }, 80, 42, 298, 26);
+            query.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            hints.SetToolTip(query, "Search names, IDs, factions, traits or weapons. Ctrl+F to focus.");
+            factionFilter = MakeCombo(left, 14, 76, 158);
+            factionFilter.Items.Add("All factions");
+            factionFilter.Items.AddRange(UnitType.Factions);
+            factionFilter.SelectedIndex = 0;
+            classFilter = MakeCombo(left, 181, 76, 197);
+            classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            classFilter.Items.Add("All classes");
+            for (int i = 1; i < 13; i++)
+                if (types.Values.Any(t => t.Class == i))
+                    classFilter.Items.Add(UnitType.Classes[i]);
+            classFilter.SelectedIndex = 0;
+            units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 112, 364, 269);
+            units.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            units.DrawNode += DrawType;
+            units.AfterCollapse += (s, e) =>
+            {
+                if (!switching)
+                {
+                    SyncGroups();
+                    if (SelectedType != card.Current)
+                        PreviewUnit();
+                }
+            };
+            units.AfterExpand += (s, e) =>
+            {
+                if (!switching)
+                    SyncGroups();
+            };
+            units.AfterSelect += (s, e) =>
+            {
+                if (!switching)
+                    PreviewUnit();
+            };
+            units.NodeMouseClick += (s, e) =>
+            {
+                if (e.Button != MouseButtons.Left || e.Clicks != 1)
+                    return;
+                units.SelectedNode = e.Node;
+                if (e.Node.Tag == null)
+                {
+                    e.Node.Toggle();
+                    PreviewUnit();
+                }
+            };
+            units.NodeMouseDoubleClick += (s, e) =>
+            {
+                if (e.Button == MouseButtons.Left && e.Node.Tag is UnitType && e.Node == units.SelectedNode && add.Enabled)
+                    AddUnit();
+            };
+            units.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter && units.SelectedNode != null)
+                {
+                    if (units.SelectedNode.Tag == null)
+                        units.SelectedNode.Toggle();
+                    else
+                        ShowCatalogStats();
+                    e.SuppressKeyPress = true;
+                }
+            };
+            query.TextChanged += (s, e) => Filter();
+            factionFilter.SelectedIndexChanged += (s, e) => Filter();
+            classFilter.SelectedIndexChanged += (s, e) => Filter();
+        }
+
+        void BuildSelection(Panel right)
+        {
+            card = Put(right, new UnitCard(), 0, 0, 612, 327);
+            card.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            card.Click += (s, e) => ShowCatalogStats();
+            var trLabel = MakeLabel(right, "Transport", 12, 332, 168, 20, Muted, 9, true);
+            var qtyLabel = MakeLabel(right, "Quantity", 201, 332, 74, 20, Muted, 9, true);
+            var xpLabel = MakeLabel(right, "XP each", 281, 332, 76, 20, Muted, 9, true);
+            transport = MakeCombo(right, 14, 354, 178);
+            transport.DropDownWidth = 315;
+            quantity = MakeNumber(right, 203, 354, 70, 1, 50);
+            xp = MakeNumber(right, 283, 354, 70, 0, 1000);
+            viewStats = MakeButton(right, "Details", 363, 346, 82, 35, ShowCatalogStats);
+            hints.SetToolTip(viewStats, "Full stats and transport details (F2)");
+            add = MakeButton(right, "+ Add to reserves", 455, 346, 143, 35, AddUnit, true);
+            foreach (Control c in new Control[]
+            {
+                qtyLabel,
+                xpLabel,
+                quantity,
+                xp,
+                viewStats,
+                add
+            }
+
+            )
+                c.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            trLabel.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
+            transport.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        }
+
+        void BuildPending(Panel bottom)
+        {
+            pending = MakeLabel(bottom, "PENDING", 12, 7, 213, 26, Gold, 10, true);
+            remove = MakeButton(bottom, "Remove", 345, 6, 96, 29, Remove);
+            clear = MakeButton(bottom, "Clear", 449, 6, 73, 29, () =>
+            {
+                added.Clear();
+                UpdateQueue();
+            });
+            remove.Anchor = clear.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            queue = Put(bottom, new ListBox { BackColor = Ink, ForeColor = White, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 41, IntegralHeight = false, AccessibleName = "Pending reinforcements" }, 14, 41, 508, 82);
+            queue.DrawItem += (s, e) =>
+            {
+                if (e.Index < 0 || e.Index >= queue.Items.Count)
+                    return;
+                var a = (Addition)queue.Items[e.Index];
+                var b = e.Bounds;
+                bool selected = (e.State & DrawItemState.Selected) != 0;
+                using (var fill = new SolidBrush(selected ? Color.FromArgb(53, 78, 81) : Ink))
+                    e.Graphics.FillRectangle(fill, b);
+                var flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
+                TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 87, 20), White, flags);
+                TextRenderer.DrawText(e.Graphics, a.Xp + " XP", warning.Font, new Rectangle(b.Width - 84, b.Y + 1, 78, 20), Gold, flags | TextFormatFlags.Right);
+                TextRenderer.DrawText(e.Graphics, (a.Revival == null ? "" : "REVIVE   /   ") + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
+            };
+            queue.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            queue.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Delete)
+                    Remove();
+            };
+            queue.DoubleClick += (s, e) => ShowPendingStats();
+            hints.SetToolTip(queue, "Double-click a pending unit to view its stats.");
+        }
+
+        void BuildSaveActions(Panel actions)
+        {
+            fit = Put(actions, new CheckBox { Text = "Raise mission limit if needed", Checked = false, FlatStyle = FlatStyle.Standard, Font = UiFont(9) }, 15, 8, 235, 24);
+            hints.SetToolTip(fit, "Only raises the current mission’s core limit to fit your new total. Future missions may set a different limit.");
+            limit = MakeLabel(actions, "", 246, 8, 205, 24, Green, 9, true);
+            limit.TextAlign = ContentAlignment.MiddleRight;
+            limit.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            fit.CheckedChanged += (s, e) => UpdateSummary();
+            warning = MakeLabel(actions, "", 13, 32, 442, 50, Muted, 9);
+            warning.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Bottom | AnchorStyles.Right;
+            write = MakeButton(actions, "Save new copy…", 16, 85, 435, 38, Write, true);
+            write.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        }
+    }
+}

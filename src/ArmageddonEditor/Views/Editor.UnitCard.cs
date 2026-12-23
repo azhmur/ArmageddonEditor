@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using Armageddon.Core;
+
+namespace Armageddon
+{
+    internal sealed partial class Editor
+    {
+        // Render the selected catalog entry in one buffered surface so that arrow
+        // navigation never mixes the last portrait with the next unit's numbers.
+        sealed class UnitCard : Control
+        {
+            readonly Font small = UiFont(9), heading = UiFont(10, true), big = UiFont(15, true), compact = UiFont(12, true), value = UiFont(12, true), caption = UiFont(9, true);
+            internal UnitType Current { get; private set; }
+
+            Image portrait;
+            bool noMatches;
+            public UnitCard()
+            {
+                DoubleBuffered = true;
+                ResizeRedraw = true;
+                BackColor = PanelColor;
+                ForeColor = White;
+                AccessibleRole = AccessibleRole.Grouping;
+            }
+
+            public void Display(UnitType t, bool empty)
+            {
+                if (t != Current)
+                {
+                    if (portrait != null)
+                        portrait.Dispose();
+                    portrait = null;
+                    Current = t;
+                    if (t != null && File.Exists(t.Image))
+                        try
+                        {
+                            using (var source = Image.FromFile(t.Image))
+                                portrait = new Bitmap(source);
+                        }
+                        catch (ArgumentException)
+                        {
+                        }
+                        catch (IOException)
+                        {
+                        }
+                }
+
+                noMatches = empty;
+                Cursor = t == null ? Cursors.Default : Cursors.Hand;
+                AccessibleName = t == null ? "Unit stats" : t.Full;
+                AccessibleDescription = t == null ? "" : string.Format("{0} models, {1} HP each, defense {2}, initiative {3}, movement {4}, spotting {5}, melee {6}, ranged {7}, cost {8}. {9}. {10}", t.Size, t.Hp, t.Defense, t.Initiative, t.Movement, t.Sight, t.Melee, t.Ranged, t.Cost, t.Traits, t.Weapons);
+                Invalidate();
+            }
+
+            protected override void Dispose(bool disposing)
+            {
+                if (disposing)
+                {
+                    if (portrait != null)
+                        portrait.Dispose();
+                    foreach (var font in new[]
+                    {
+                        small,
+                        heading,
+                        big,
+                        compact,
+                        value,
+                        caption
+                    }
+
+                    )
+                        font.Dispose();
+                }
+
+                base.Dispose(disposing);
+            }
+
+            const TextFormatFlags Center = TextFormatFlags.HorizontalCenter;
+            const TextFormatFlags RightAlign = TextFormatFlags.Right;
+            static void Print(Graphics g, string s, Font font, Color color, int x, int y, int width, int height, TextFormatFlags align = TextFormatFlags.Left)
+            {
+                TextRenderer.DrawText(g, s ?? "—", font, new Rectangle(x, y, width, height), color, align | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+            }
+
+            static void Fill(Graphics g, Color color, int x, int y, int width, int height)
+            {
+                using (var brush = new SolidBrush(color))
+                    g.FillRectangle(brush, x, y, width, height);
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                var t = Current;
+                int w = Width - 28, h = Height;
+                if (w < 480 || h < 225)
+                    return;
+                if (t == null)
+                {
+                    Print(g, noMatches ? "No matches" : "Select a unit", big, White, 14, h / 2 - 40, w, 34, Center);
+                    Print(g, noMatches ? "Try a different search or clear the filters." : "Expand a faction and class to view unit stats.", Font, Muted, 14, h / 2, w, 30, Center);
+                    return;
+                }
+
+                bool dense = h < 350;
+                int margin = dense ? 9 : 15;
+                int row = Math.Min(42, Math.Max(22, (h - 145) / 7));
+                int table = h - 5 * row - 5;
+                int traitH = dense ? 25 : 34;
+                int hero = table - traitH - margin;
+                int artWidth = Math.Min(w / 4, hero);
+                int x = 14 + artWidth + 14, space = Width - x - 14;
+                Fill(g, Ink, 14, margin, artWidth, hero);
+                if (portrait != null)
+                {
+                    float scale = Math.Min((artWidth - 4f) / portrait.Width, (hero - 4f) / portrait.Height);
+                    int pw = (int)(scale * portrait.Width), ph = (int)(scale * portrait.Height);
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(portrait, 14 + (artWidth - pw) / 2, margin + (hero - ph) / 2, pw, ph);
+                }
+
+                int header = Math.Min(74, Math.Max(45, hero / 3));
+                string kind = UnitType.Factions[t.Faction] + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
+                Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);
+                Print(g, "Cost  " + t.Cost, heading, Green, x + space - 108, margin, 108, header * 2 / 5, RightAlign);
+                var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big : compact;
+                Print(g, t.Name, title, White, x, margin + header * 2 / 5, space, header - header * 2 / 5);
+                int gridY = margin + header, cellHeight = (hero - header) / 2;
+                var labels = new[]
+                {
+                    "Models",
+                    "HP each",
+                    "Defense",
+                    "Initiative",
+                    "Movement",
+                    "Spotting",
+                    "Melee acc.",
+                    "Ranged acc."
+                };
+                var numbers = new[]
+                {
+                    t.Size.ToString(),
+                    t.Hp.ToString(),
+                    t.Defense,
+                    t.Initiative,
+                    t.Movement,
+                    t.Sight,
+                    t.Melee,
+                    t.Ranged
+                };
+                for (int k = 0; k < 8; k++)
+                {
+                    int cx = x + (k % 4) * space / 4, cy = gridY + (k / 4) * cellHeight;
+                    int cw = space / 4;
+                    int labelH = cellHeight * 45 / 100;
+                    Fill(g, Field, cx, cy, cw - 3, cellHeight - 3);
+                    Print(g, labels[k], small, Muted, cx + 8, cy + 1, cw - 12, labelH);
+                    Print(g, numbers[k], cellHeight < 43 ? heading : value, k >= 6 ? Green : White, cx + 8, cy + labelH - 1, cw - 12, cellHeight - labelH - 2);
+                }
+
+                int traitsY = table - traitH;
+                Print(g, "Traits", caption, Gold, 14, traitsY, 48, traitH);
+                Print(g, string.IsNullOrEmpty(t.Traits) ? "None" : t.Traits, small, White, 62, traitsY, w - 215, traitH);
+                Print(g, t.MovementType + (t.Special ? "   /   Special" : ""), small, Muted, 14 + w - 165, traitsY, 165, traitH, RightAlign);
+                bool wide = w >= 690;
+                var labelsW = new[]
+                {
+                    "Weapon",
+                    "Range",
+                    "Strength",
+                    "Piercing",
+                    "Shots",
+                    "Accuracy",
+                    "Per hex",
+                    "Ammo",
+                    "Traits"
+                };
+                int extra = Math.Max(0, w - (wide ? 690 : 530));
+                int[] widths = wide ? new[]
+                {
+                    184 + extra * 2 / 3,
+                    52,
+                    66,
+                    62,
+                    48,
+                    68,
+                    58,
+                    50,
+                    102 + extra - extra * 2 / 3
+                }
+
+                : new[]
+                {
+                    154 + extra * 2 / 3,
+                    48,
+                    62,
+                    58,
+                    44,
+                    65,
+                    0,
+                    0,
+                    99 + extra - extra * 2 / 3
+                };
+                int available = t.Armament.Length;
+                for (int line = -1; line < Math.Max(1, available); line++)
+                {
+                    int y = table + row * (line + 1), col = 14;
+                    bool head = line < 0;
+                    Fill(g, head ? Field : line % 2 == 0 ? Ink : Color.FromArgb(23, 32, 39), 14, y, w, row);
+                    if (!head && available == 0)
+                    {
+                        Print(g, "No weapons", small, Muted, 24, y, w - 20, row);
+                        break;
+                    }
+
+                    var weapon = head ? null : t.Armament[line];
+                    var cells = head ? labelsW : new[]
+                    {
+                        weapon.Name,
+                        weapon.Range,
+                        weapon.Strength,
+                        weapon.Piercing,
+                        weapon.Shots,
+                        weapon.Accuracy,
+                        weapon.PerHex,
+                        weapon.Ammo,
+                        string.IsNullOrEmpty(weapon.Traits) ? "—" : weapon.Traits
+                    };
+                    for (int k = 0; k < widths.Length; k++)
+                    {
+                        int cw = widths[k];
+                        if (cw == 0)
+                            continue;
+                        bool edge = k == 0 || k == widths.Length - 1;
+                        int pad = edge ? 7 : 1;
+                        Print(g, cells[k], head ? caption : small, head ? Muted : k == 2 ? Green : White, col + pad, y, cw - 2 * pad, row, edge ? TextFormatFlags.Left : Center);
+                        col += cw;
+                    }
+                }
+
+                Fill(g, Field, 14, h - 1, w, 1);
+            }
+        }
+    }
+}

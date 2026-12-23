@@ -1,0 +1,92 @@
+ARMAGEDDON CAMPAIGN EDITOR 1.3
+Warhammer 40,000 Armageddon (Classic) • Steam v1.10 • Windows
+
+Keep the files together and run ArmageddonEditor.exe.
+The editor reads the unit list and preview
+art from the game installation. If it cannot locate Steam, select the game's
+data\unittypes.whdat when prompted.
+
+REVIVE LOST UNITS
+
+1. Open the campaign save you want to edit and click Lost units beside
+   Roster. The number counts the casualties recorded in that file.
+2. Check the units you want to recover or click Select all. Highlight a
+   row and click View stats to inspect its type, XP and transport.
+3. Click Revive selected. These units appear in Pending marked REVIVE.
+   Remove or Clear cancels pending changes. You can queue new recruits and
+   revivals together. Each casualty can be queued only once.
+4. Review the projected core count. You can enable Raise mission limit
+   if needed. Choose Save new copy, then load that file in the game.
+
+The edited copy moves each chosen casualty into reserves with full strength,
+full HP and 100 morale. It keeps the name, unit number, XP, equipment,
+transport and history. Unselected casualties remain lost. Only records still
+in the save can be recovered. Unsupported entries cannot be checked.
+Reserves may have to wait for a deployment phase. Revival has been tested on
+save copies and has not been verified in the game.
+
+VIEW UNIT STATS
+
+The catalog is grouped by faction, then unit class. The main faction in the
+selected save appears first. Click a heading to expand or collapse it. Use
+Collapse all to see just the factions. Search expands matching groups.
+
+Select a unit to see its portrait, base stats, traits and weapon table on
+the right. Click the card, choose Details or press F2 for the full view.
+At narrow window sizes, Details includes the extra weapon columns for ammo
+and accuracy per hex. To inspect a campaign unit, open Roster and double-click
+its row. You can also double-click a pending addition.
+
+Use Previous and Next or Page Up and Page Down to browse the current list.
+If the unit has a transport, choose Transport stats to see its equipment
+and attributes. Back to unit returns to the squad. Press Esc to close.
+
+In the full view the green line shows current strength, morale and XP when
+opened from Roster. Unit and weapon tables show base data from the installed
+game, before combat modifiers. Range uses the raw minimum and maximum values
+in the weapon data. A range of zero only is shown as Melee. Per hex is the
+weapon's accuracy modifier per hex. Hover over a column heading for details.
+Viewing stats does not write a save or add units.
+
+ADD UNITS
+
+1. Choose a save from the list at the top. The most recent file opens first.
+   You can also browse or drop a .whsav file on the editor. Check the mission,
+   turn and current unit count. Roster shows existing units and transports.
+
+2. Use Ctrl+F to search by name, weapon or unit ID. Filter by faction or class.
+   Try 170 for a Reaver Battle Titan or 622 for Salamander Terminators with
+   an assault cannon. Transports appear as equipment for eligible infantry.
+
+3. Choose a quantity and XP per unit. Select Add to reserves. Repeat for
+   other units. Remove deletes a selected pending entry. Clear empties the
+   pending list. Neither action removes units already in your save.
+
+4. Check the projected core count. If you exceed the mission limit, you can
+   enable Raise mission limit if needed. This option is off by default. It
+   changes only the current mission and does not add deployment hexes.
+
+5. Select Save new copy and use a new filename in the game's SAVE folder.
+   The editor opens the newly created copy. Existing files cannot be replaced.
+
+6. In the game, choose Load Game and select that filename. During deployment,
+   scroll the unit list, select a reinforcement and click a marked hex. The
+   game sorts units by type, so additions can appear anywhere in the list.
+
+WHEN TO EDIT
+
+For immediate deployment, use a save made during the deployment phase before
+End deploy. A Turn 1 save may already be past that phase. Mid-battle additions
+enter reserves and may have to wait until a later deployment opportunity.
+The editor leaves requisition, active units and the restart snapshot intact.
+Restarting a scenario can therefore discard your edits. Reload the edited file
+to return to your reinforced army.
+
+The editor targets the first player's core in single-player campaign saves.
+Use your own turn when possible. Mission scripts, special units, other factions
+and unusual transport combinations can have restrictions. The optional limit
+adjustment and carryover to later missions have not been verified in game.
+Keep your original save until you are happy with the result.
+
+The default save location is
+Documents\My Games\Warhammer 40,000 Armageddon\SAVE

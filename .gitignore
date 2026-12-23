@@ -1,0 +1,27 @@
+# Build and IDE output
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+.vs/
+.idea/
+*.suo
+*.user
+*.log
+*.exe
+*.dll
+*.pdb
+*.zip
+*.7z
+*.tmp
+Thumbs.db
+
+# Local campaign data and game resources
+*.whsav
+*.whdat
+*.whscn
+*.whloc
+*.bak
+/samples/
+/game/
+/saves/

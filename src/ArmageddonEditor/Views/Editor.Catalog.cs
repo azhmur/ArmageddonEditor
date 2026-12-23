@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using Armageddon.Core;
+
+namespace Armageddon
+{
+    internal sealed partial class Editor
+    {
+        UnitType SelectedType
+        {
+            get
+            {
+                return units.SelectedNode == null ? null : units.SelectedNode.Tag as UnitType;
+            }
+        }
+
+        void SyncGroups()
+        {
+            collapse.Enabled = units.Nodes.Count > 0;
+            collapse.Text = units.Nodes.Cast<TreeNode>().Any(n => n.IsExpanded) ? "Collapse all" : "Expand all";
+        }
+
+        void DrawType(object sender, DrawTreeNodeEventArgs e)
+        {
+            var node = e.Node;
+            var t = node.Tag as UnitType;
+            var b = new Rectangle(0, e.Bounds.Y, units.ClientSize.Width, units.ItemHeight);
+            bool sel = node == units.SelectedNode;
+            var color = t != null ? Ink : node.Level == 0 ? Field : Color.FromArgb(24, 34, 42);
+            using (var brush = new SolidBrush(sel ? Color.FromArgb(53, 78, 81) : color))
+                e.Graphics.FillRectangle(brush, b);
+            if (sel)
+                using (var brush = new SolidBrush(Gold))
+                    e.Graphics.FillRectangle(brush, 0, b.Y, 3, b.Height);
+            var flags = TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+            if (t == null)
+            {
+                int x = 12 + node.Level * 15, y = b.Y + b.Height / 2;
+                Color accent = node.Level == 0 ? Gold : Green;
+                using (var pen = new Pen(accent, 1.5f))
+                    e.Graphics.DrawLines(pen, node.IsExpanded ? new[] { new Point(x, y - 2), new Point(x + 4, y + 2), new Point(x + 8, y - 2) } : new[] { new Point(x + 1, y - 4), new Point(x + 5, y), new Point(x + 1, y + 4) });
+                TextRenderer.DrawText(e.Graphics, node.Text, total.Font, new Rectangle(x + 13, b.Y, b.Width - x - 20, b.Height), accent, flags);
+            }
+            else
+            {
+                TextRenderer.DrawText(e.Graphics, t.Name, Font, new Rectangle(40, b.Y, b.Width - 95, b.Height), White, flags);
+                TextRenderer.DrawText(e.Graphics, "#" + t.Id, warning.Font, new Rectangle(b.Width - 53, b.Y, 46, b.Height), sel ? Gold : Muted, flags | TextFormatFlags.Right);
+            }
+        }
+
+        void Filter()
+        {
+            if (switching)
+                return;
+            var words = query.Text.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            var old = SelectedType;
+            int preferred = save == null ? 0 : save.MainFaction;
+            var matches = types.Values.Where(t =>
+                t.Class != 13 &&
+                (factionFilter.SelectedIndex == 0 || factionFilter.SelectedIndex - 1 == t.Faction) &&
+                (classFilter.SelectedIndex == 0 || classFilter.Text == UnitType.Classes[t.Class]) &&
+                words.All(w => t.Search.Contains(w)));
+            units.BeginUpdate();
+            switching = true;
+            try
+            {
+                units.Nodes.Clear();
+                leaves.Clear();
+                foreach (var faction in matches.GroupBy(t => t.Faction).OrderBy(g => g.Key == preferred ? 0 : 1).ThenBy(g => UnitType.Factions[g.Key]))
+                {
+                    var root = units.Nodes.Add(UnitType.Factions[faction.Key] + "   (" + faction.Count() + ")");
+                    foreach (var group in faction.GroupBy(t => t.Class).OrderBy(g => g.Key))
+                    {
+                        var branch = root.Nodes.Add(UnitType.Classes[group.Key] + "   (" + group.Count() + ")");
+                        foreach (var t in group.OrderBy(t => t.Name).ThenBy(t => t.Id))
+                        {
+                            var leaf = branch.Nodes.Add(t.Name);
+                            leaf.Tag = t;
+                            leaf.ToolTipText = LabelFor(t) + "   /   #" + t.Id;
+                            leaves.Add(leaf);
+                        }
+                    }
+                }
+
+                if (words.Length > 0 || classFilter.SelectedIndex > 0)
+                    units.ExpandAll();
+                var selected = leaves.FirstOrDefault(n => n.Tag == old) ?? leaves.FirstOrDefault(n => !((UnitType)n.Tag).Special) ?? leaves.FirstOrDefault();
+                if (selected != null)
+                {
+                    units.SelectedNode = selected;
+                    selected.EnsureVisible();
+                    var root = selected.Parent.Parent;
+                    if (selected.Bounds.Y - root.Bounds.Y < units.ClientSize.Height - units.ItemHeight)
+                        units.TopNode = root;
+                    else if (selected.Index + 2 <= units.VisibleCount)
+                        units.TopNode = selected.Parent;
+                }
+            }
+            finally
+            {
+                switching = false;
+                units.EndUpdate();
+            }
+
+            total.Text = "UNIT CATALOG    /    " + leaves.Count;
+            SyncGroups();
+            PreviewUnit();
+        }
+
+        void PreviewUnit()
+        {
+            var t = SelectedType;
+            card.Display(t, leaves.Count == 0);
+            transport.Items.Clear();
+            transport.Items.Add("None");
+            transport.SelectedIndex = 0;
+            if (t != null)
+            {
+                foreach (var tr in types.Values.Where(v => v.CanCarry(t)).OrderBy(v => v.Id))
+                    transport.Items.Add(tr);
+            }
+
+            transport.Enabled = transport.Items.Count > 1;
+            viewStats.Enabled = t != null;
+            add.Enabled = t != null && save != null;
+        }
+    }
+}
