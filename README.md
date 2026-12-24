@@ -2,47 +2,33 @@
 
 # Warhammer 40k Armageddon Save Game Editor
 
-[Download the latest signed EXE](https://github.com/azhmur/ArmageddonEditor/releases/latest/download/ArmageddonEditor.exe) · [Release notes](https://github.com/azhmur/ArmageddonEditor/releases/latest)
+### Developed with ChatGPT
 
-A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon**. The preview supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
+[Download the latest signed EXE](https://github.com/azhmur/ArmageddonEditor/releases/latest/download/ArmageddonEditor.exe) · [Release notes](https://github.com/azhmur/ArmageddonEditor/releases/latest) · [Quick start](docs/QuickStart.txt)
 
-**Signed release 1.4.1** includes unit browsing, recruitment, replacement, revival and manual game folder selection. The executable keeps its original filename, `ArmageddonEditor.exe`. See the [1.4.1 guide](https://github.com/azhmur/ArmageddonEditor/blob/v1.4.1/docs/QuickStart.txt) for that version.
+Edit single-player campaign saves from **Warhammer 40,000 Armageddon** on Windows. The editor supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
-**1.5.0 Preview 3** can be built locally for the features below. Keep your original saves. An edited Krieg campaign loaded in MegaMod with the expected prestige, turn limit, four-weapon replacement and new reserve unit.
+![MegaMod catalog filtered to Death Korps units. The selected Grenadiers have four weapons and cost 90 prestige to recruit.](docs/screenshots/catalog.png)
 
-### New in the preview
+## Getting started
 
-- Switch between Classic and Community with MegaMod. Load the matching save folder, factions and up to four weapons per unit.
-- Change XP for deployed or reserve units for free. Preview rank bonuses and their effect on damage.
-- Edit current, remaining or final turns and adjust the first player's prestige.
-- Preview prestige charges and compare attack damage against two independently selectable Ork targets.
-- Transfer rosters using JSON files or the clipboard, with a preview of replacements and new recruits.
+1. Download `ArmageddonEditor.exe` and run it on Windows with .NET Framework 4.8.
+2. Check the edition in the title bar. If needed, choose **Game folder…** and select the installation you used to create the save.
+3. Open a campaign, queue your changes and check the projected prestige and core size.
+4. Choose **Save new copy** and load that file in the game. The editor validates the changes and leaves your original save intact.
 
-### Available in both versions
+## Features
 
-- Browse the unit catalog by faction and class. Each row shows the base prestige cost. Search by unit name, weapon or ID.
-- Replace a deployed or reserve unit while retaining its position, identity, morale, XP, kills and history.
-- Select a unit to see its stats and weapons on the right. Press F2 for details.
-- Add units to reserves with optional transports and XP.
-- Revive eligible casualties recorded in the current save, retaining their identities, XP, equipment and history.
-- Preview the projected core size and optionally raise the current mission limit.
+- Search the catalog by unit name, weapon or ID. Browse by faction and class, inspect the unit card or press **F2** for details.
+- Compare prestige costs and estimated damage against your choice of light and armored targets.
+- Add recruits to reserves with optional transports and XP. Raise the mission's core limit if needed.
+- Replace deployed or reserve units while keeping their position, morale, XP, kills and history.
+- Revive eligible casualties with their original identity, XP, equipment and history.
+- Edit XP for free and see how each rank affects unit stats and weapons.
+- Adjust mission turns and prestige. Review roster costs before saving.
+- Transfer rosters through JSON files or the clipboard and review replacements before applying them.
 
-The editor reads unit definitions and artwork from your local installation. It validates the edited roster and writes a new file. Existing saves cannot be overwritten.
-
-## Build and run
-
-The editor targets **.NET Framework 4.8** on Windows. To compile it, install a current .NET SDK and the .NET Framework 4.8 Developer Pack. The editor and save logic share one project. A separate console project tests the editor. Neither project has third-party dependencies.
-
-From the repository root in PowerShell, run
-
-~~~powershell
-.\Build.ps1
-.\artifacts\ArmageddonEditor\ArmageddonEditor.exe
-~~~
-
-The script builds and runs the tests, publishes only the editor, and checks that the tested and published EXEs are identical. Keep the EXE and configuration file together. The application uses the installed .NET Framework runtime. Both trimming and Native AOT are disabled.
-
-To publish directly, run **dotnet publish ArmageddonEditor.csproj -c Release**. For development open ArmageddonEditor.sln or the project itself in Visual Studio.
+## Choosing a game folder
 
 Steam libraries are detected automatically. For other installations, use **Game folder…** to browse or paste the directory containing `data\unittypes.whdat`. The editor remembers the selection under `%LOCALAPPDATA%\ArmageddonEditor`. **Detect Steam** restores automatic detection.
 
@@ -51,14 +37,6 @@ Steam libraries are detected automatically. For other installations, use **Game 
 Choose **Game folder → Find MegaMod → Use folder**, or select the modded installation manually. The editor recognizes the MegaMod notes file or `data/availkrieg1.whdat`. It lists saves from `Documents\My Games\Warhammer 40,000 Armageddon Community\SAVE` and checks the save version before loading. Open the new copy with that installation's own `ArmageddonGame.exe`. The title bar identifies the active edition.
 
 The catalog reads all four weapon slots and retains repeated weapons. When definitions repeat, the first usable row for each ID wins. Entries with invalid factions or zero HP are skipped. The tested MegaMod catalog contains 1,201 usable types, including 251 with four weapons. Damage estimates use catalog HP and omit difficulty bonuses and mod-specific combat effects. The game shows base stats on its unit card. The editor estimates the additional effect of XP.
-
-## Deterministic builds and symbols
-
-Both Debug and Release embed a portable PDB and the compiled C# sources in the EXE. Anyone receiving the executable can read the source. The compiler maps the checkout directory to **/_/**. Compare hashes using the same SDK, targeting pack, configuration and source bytes.
-
-## Signing releases
-
-Release signing is separate from the ordinary build. The maintainer runs tools/SignRelease.ps1 after the Release tests, supplying the public certificate file, hardware provider and key container. The script uses SignTool to add the project URL with /du, applies a SHA-256 timestamp and checks the resulting signature. The provider prompts for the PIN locally. Rebuilding replaces the signed copy with an unsigned build.
 
 ## Editing a campaign
 
@@ -70,17 +48,19 @@ Only the first player's roster is edited. Recovery requires a supported casualty
 
 See the [quick start guide](docs/QuickStart.txt) for controls, deployment and campaign limitations.
 
-## Preview features
-
 ### Experience
 
 Choose **Roster → Edit XP** for a deployed or reserve unit. Enter a value up to the mission limit and review the card. **Queue XP** stages a free change. To undo it, reopen that unit, choose **Restore saved XP**, then **Undo XP edit**. Changing XP preserves the unit's position, equipment, damage and history. If you also replace it, only the replacement is charged. Use **Save new copy** to write the changes.
+
+![The XP editor shows a Macharius Vanquisher going from 654 to 800 XP, with rank 8 bonuses in green.](docs/screenshots/experience.png)
 
 Use **XP each** on the main screen to preview the catalog and set recruit XP. Each full 100 XP earns a rank, up to 10. The installed game's `data/exp.whdat` supplies the bonuses. Stock ranks add 5 percentage points to melee and ranged accuracy and 1 each to initiative, attack and defense. The card shows effective values with increases in parentheses and caps accuracy at 100%. The estimate applies the attack bonus to weapon strength. This is a modeling assumption.
 
 ### Turns and prestige
 
 **Turns + prestige** allows mission edits without a roster change. Remaining turns include the current turn. Changing the remaining count adjusts the final turn. Changing the current counter can skip or repeat scenario events. Scripted objectives may still end a mission early.
+
+![Extending a mission from 44 to 46 turns and checking the 2,910 prestige left after recruiting Grenadiers.](docs/screenshots/mission.png)
 
 The first player's new balance is the entered prestige minus all pending charges. Recruits, replacements and revivals cost the full resulting unit price plus newly acquired or restored transports, with no trade-in refund. Retained transports are free. This pricing rule belongs to the editor. A shortfall blocks saving. Disabling charges requires confirmation and expires on Clear or load.
 
@@ -99,13 +79,36 @@ The unit and transport accept IDs or unambiguous catalog names. The optional nam
 
 ### Attack estimates
 
-Use **L target** to choose Ork infantry and **H target** to choose an armored opponent. The defaults are Gretchin (9 defense) and a Skullhamma Battlefortress (90 defense). Other armored targets range from a Kill Krusha (70) to a Gargant (130). Switching either target updates the catalog, unit card and detail views without editing the save.
+Use **L target** to choose Ork infantry and **H target** to choose an armored opponent. The defaults are Gretchin and a Skullhamma Battlefortress. In Classic they have 9 and 90 defense respectively. In the MegaMod catalog shown above they have 19 and 98. Switching either target updates the catalog, unit card and detail views without editing the save.
 
-For example, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. At zero XP and one hex, Mordian Anti-Tank scores nine expected hits, averaging 3.87 HP against the Skullhamma and 0.99 against the Gargant.
+In Classic, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. At zero XP and one hex, Mordian Anti-Tank scores nine expected hits, averaging 3.87 HP against the Skullhamma and 0.99 against the Gargant.
 
 Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
 
 The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It uses the attacker's previewed XP, an unranked target, neutral morale and open ground. It omits cover, retaliation, initiative order, special effects and scripted modifiers. Actual battle results vary.
+
+## Build and run
+
+The editor targets **.NET Framework 4.8** on Windows. To compile it, install a current .NET SDK and the .NET Framework 4.8 Developer Pack. The editor and save logic share one project. A separate console project tests the editor. Neither project has third-party dependencies.
+
+From the repository root in PowerShell, run
+
+~~~powershell
+.\Build.ps1
+.\artifacts\ArmageddonEditor\ArmageddonEditor.exe
+~~~
+
+The script builds and runs the tests, publishes only the editor, and checks that the tested and published EXEs are identical. Keep the EXE and configuration file together. The application uses the installed .NET Framework runtime. Both trimming and Native AOT are disabled.
+
+To publish directly, run **dotnet publish ArmageddonEditor.csproj -c Release**. For development open ArmageddonEditor.sln or the project itself in Visual Studio.
+
+## Deterministic builds and symbols
+
+Both Debug and Release embed a portable PDB and the compiled C# sources in the EXE. Anyone receiving the executable can read the source. The compiler maps the checkout directory to **/_/**. Compare hashes using the same SDK, targeting pack, configuration and source bytes.
+
+## Signing releases
+
+Release signing is separate from the ordinary build. The maintainer runs tools/SignRelease.ps1 after the Release tests, supplying the public certificate file, hardware provider and key container. The script uses SignTool to add the project URL with /du, applies a SHA-256 timestamp and checks the resulting signature. The provider prompts for the PIN locally. Rebuilding replaces the signed copy with an unsigned build.
 
 ## Code layout
 
@@ -115,7 +118,7 @@ The calculation follows the community [Guide to Game Mechanics](https://steamcom
 
 ## Testing against your installation
 
-The default tests generate both supported rule layouts in memory. They exercise recruitment, revival, replacement, unit numbering, mission limits, duplicate revival rejection and truncated saves. They need no game files.
+The default tests generate sample campaigns in memory. They exercise recruitment, revival, replacement, unit numbering, mission limits, duplicate revival rejection and truncated saves. They need no game files.
 
 For additional checks, place copies of supported campaign saves in a separate directory. Supply paths to the game installation and that directory.
 

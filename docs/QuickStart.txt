@@ -1,8 +1,8 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.0 Preview 3
+1.5.0
 Classic v1.10 and Community v1.11 with MegaMod • Windows
 
-Keep the files together and run ArmageddonEditor.exe.
+Run ArmageddonEditor.exe on Windows with .NET Framework 4.8.
 The editor reads the catalog and portraits from your installed game.
 Choose Game folder at the top right to browse or paste the installation
 folder containing data\unittypes.whdat. Choose Use folder to remember it.
@@ -122,12 +122,12 @@ The catalog is grouped by faction, then unit class. The main faction in the
 selected save appears first. Click a heading to expand or collapse it. Use
 Collapse all to see just the factions. Search expands matching groups.
 Each row shows the base prestige cost (P). Choose L target for Ork infantry
-and H target for armor. The defaults are Gretchin (9 defense) and a
-Skullhamma Battlefortress (90 defense). Choose Gargant
-(130 defense) for the most heavily armored Ork target. Changing the target
+and H target for armor. The defaults are Gretchin and a Skullhamma
+Battlefortress. In Classic they have 9 and 90 defense respectively.
+Choose Gargant (130 defense in Classic) for heavier armor. Changing the target
 only affects the comparison and leaves pending edits intact.
 
-At zero XP, Mordian Anti-Tank averages 3.9 HP against the Skullhamma
+In Classic at zero XP, Mordian Anti-Tank averages 3.9 HP against the Skullhamma
 and 1.0 HP against the Gargant. Both L and H show expected
 hit points removed in one attack at the best range, using full strength
 and the attacker's XP. The card shows these as vs Light and vs Heavy.
