@@ -11,7 +11,7 @@ namespace Armageddon
     internal sealed partial class Editor : Form
     {
         static readonly Color Ink = Color.FromArgb(17, 24, 30), PanelColor = Color.FromArgb(28, 38, 46), Field = Color.FromArgb(38, 52, 61), White = Color.FromArgb(242, 243, 236), Muted = Color.FromArgb(177, 196, 201), Gold = Color.FromArgb(241, 193, 110), Green = Color.FromArgb(114, 222, 182);
-        Dictionary<int, UnitType> types;
+        UnitCatalog types;
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public string GameRoot { get; set; }
         readonly List<Addition> added = new List<Addition>();
@@ -38,11 +38,11 @@ namespace Armageddon
         {
             AutoPopDelay = 12000
         };
-        public Editor(Dictionary<int, UnitType> catalog, string initial)
+        public Editor(UnitCatalog catalog, string initial)
         {
             types = catalog;
             Icon = Icon.ExtractAssociatedIcon(typeof(Editor).Assembly.Location);
-            Text = Program.AppName;
+            UpdateWindowTitle();
             Font = UiFont(10);
             BackColor = Ink;
             ForeColor = White;

@@ -62,12 +62,12 @@ namespace Armageddon.Tests
                 var selected = tree.SelectedNode;
                 var pending = queue.Items[0];
                 var mordian = rows.Single(n => n.Tag == catalog[43]);
-                if (heavy.SelectedItem != catalog[388] || !heavy.GetItemText(heavy.SelectedItem).Contains("DEF 90") ||
-                    !mordian.ToolTipText.Contains("Skullhamma Battlefortress (DEF 90) 3.9"))
+                if (heavy.SelectedItem != catalog[388] || !heavy.GetItemText(heavy.SelectedItem).Contains("DEF " + catalog[388].Defense) ||
+                    !mordian.ToolTipText.Contains(catalog[43].Attack.Description))
                     throw new InvalidOperationException("Incorrect default armor target.");
                 heavy.SelectedItem = catalog[423];
                 if (tree.SelectedNode != selected || queue.Items[0] != pending ||
-                    !card.AccessibleDescription.Contains("Gargant") || !mordian.ToolTipText.Contains("Gargant (DEF 130) 1.0"))
+                    !card.AccessibleDescription.Contains("Gargant") || !mordian.ToolTipText.Contains(catalog[43].Attack.Description))
                     throw new InvalidOperationException("Heavy target did not update cleanly.");
                 CheckDialog(window, "Details", form =>
                 {
@@ -79,13 +79,13 @@ namespace Armageddon.Tests
                 if (light.SelectedItem != catalog[319])
                     throw new InvalidOperationException("Wrong default light target.");
                 light.SelectedItem = catalog[309];
-                if (!card.AccessibleDescription.Contains("Shoota Boyz") || !mordian.ToolTipText.Contains("Skullhamma") ||
+                if (!card.AccessibleDescription.Contains(catalog[309].Name) || !mordian.ToolTipText.Contains("Skullhamma") ||
                     tree.SelectedNode != selected || queue.Items[0] != pending)
                     throw new InvalidOperationException("Light target update affected the queue or heavy target.");
                 light.SelectedItem = catalog[319];
                 var recruitXp = Children(window).OfType<NumericUpDown>().Single(c => c.AccessibleName == "XP each");
                 recruitXp.Value = 200;
-                if (!mordian.ToolTipText.Contains("Skullhamma Battlefortress (DEF 90) 4.9"))
+                if (!mordian.ToolTipText.Contains(catalog[43].Attack.AtXp(200).Description))
                     throw new InvalidOperationException("XP preview did not update.");
                 recruitXp.Value = 0;
                 ButtonNamed(window, "Remove").PerformClick();
@@ -125,6 +125,17 @@ namespace Armageddon.Tests
                 if (write.Enabled || queue.Items.Count != 0)
                     throw new InvalidOperationException("Clear did not remove all changes.");
 
+                if (catalog.IsMegaMod)
+                {
+                    tree.SelectedNode = rows.Single(n => n.Tag == catalog[622]);
+                    CheckDialog(window, "Details", details =>
+                    {
+                        if (!Children(details).OfType<Label>().Any(l => l.Text == "Power Claymore"))
+                            throw new InvalidOperationException("Missing fourth weapon.");
+                    });
+                    if (!window.Text.Contains("MegaMod") || !card.AccessibleDescription.Contains("Power Claymore"))
+                        throw new InvalidOperationException("Incorrect installation or preview.");
+                }
                 CheckDialog(window, "Game folder…");
                 CheckDialog(window, "Details");
                 CheckDialog(window, "Roster", roster =>

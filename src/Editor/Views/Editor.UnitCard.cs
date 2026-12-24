@@ -130,7 +130,7 @@ namespace Armageddon
 
                 int header = Math.Min(74, Math.Max(45, hero / 3));
                 var bonus = estimate.Bonus;
-                string kind = UnitType.Factions[t.Faction] + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
+                string kind = t.FactionName + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
                 if (bonus.Rank > 0)
                     kind = "Rank " + bonus.Rank + "   /   " + kind;
                 Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);

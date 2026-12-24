@@ -16,7 +16,7 @@ namespace Armageddon
         string detected;
 
         public string Root { get; private set; }
-        public Dictionary<int, UnitType> Catalog { get; private set; }
+        public UnitCatalog Catalog { get; private set; }
 
         public GameFolderDialog(string current, Func<bool> canSwitch = null, string error = null)
         {
@@ -57,6 +57,18 @@ namespace Armageddon
             ShowMessage(error);
             AddButton("Browse…", 518, 76, 106, Browse);
             AddButton("Detect Steam", 20, 185, 152, Detect);
+            AddButton("Find MegaMod", 180, 185, 155, () =>
+            {
+                var mod = GamePaths.FindMegaMod();
+                if (mod == null)
+                {
+                    ShowMessage("MegaMod was not found under Games. Browse or paste the installation path.");
+                    return;
+                }
+                path.Text = mod;
+                detected = null;
+                status.Text = "Choose Use folder to load the MegaMod catalog and Community saves.";
+            });
             CancelButton = AddButton("Cancel", 353, 185, 112, Close);
             var apply = AddButton("Use folder", 475, 185, 149, Apply);
             apply.BackColor = Color.FromArgb(241, 193, 110);

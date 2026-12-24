@@ -1,6 +1,6 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.0 Preview 2
-Warhammer 40,000 Armageddon (Classic) • v1.10 • Windows
+1.5.0 Preview 3
+Classic v1.10 and Community v1.11 with MegaMod • Windows
 
 Keep the files together and run ArmageddonEditor.exe.
 The editor reads the catalog and portraits from your installed game.
@@ -8,6 +8,21 @@ Choose Game folder at the top right to browse or paste the installation
 folder containing data\unittypes.whdat. Choose Use folder to remember it.
 If the game cannot be found, this dialog opens automatically. To return to
 automatic detection, choose Detect Steam and then Use folder.
+
+COMMUNITY EDITION WITH MEGAMOD
+
+Choose Game folder, Find MegaMod, then Use folder. You can also select
+the MegaMod folder containing ArmageddonGame.exe manually. The title bar
+shows the active edition. Community campaigns are listed from My Games\
+Warhammer 40,000 Armageddon Community\SAVE in your Documents folder.
+Use the matching game executable to load the new copy.
+
+The editor reads all four weapon slots, including repeated weapons.
+For duplicate IDs the first usable row wins. Units with invalid factions
+or zero hit points are excluded. L and H estimates use catalog HP and
+omit special weapon effects and difficulty bonuses. The game displays
+base weapon values. The editor previews estimated XP bonuses separately
+in parentheses. Leave originals intact and always save a new copy.
 
 TURNS AND PRESTIGE
 
@@ -79,8 +94,8 @@ Replacements keep their position, unit number, custom name, XP, morale,
 kills and history. Remaining health scales to the new type, rounded up to
 a whole hit point. Compatible transports stay equipped. If a unit is riding
 in a transport, dismount in-game before choosing an incompatible type.
-Check terrain and scenario restrictions. Replacements have been tested on
-save copies and have not been verified in-game.
+Check terrain and scenario restrictions. A deployed replacement was
+verified in the Community game on a copy of The Corruption of Krieg.
 
 REVIVE LOST UNITS
 

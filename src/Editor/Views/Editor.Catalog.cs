@@ -104,9 +104,9 @@ namespace Armageddon
         {
             tree.Nodes.Clear();
             rows.Clear();
-            foreach (var faction in matches.GroupBy(t => t.Faction).OrderBy(g => g.Key == preferred ? 0 : 1).ThenBy(g => UnitType.Factions[g.Key]))
+            foreach (var faction in matches.GroupBy(t => t.Faction).OrderBy(g => g.Key == preferred ? 0 : 1).ThenBy(g => g.First().FactionName))
             {
-                var root = tree.Nodes.Add(UnitType.Factions[faction.Key] + "   (" + faction.Count() + ")");
+                var root = tree.Nodes.Add(faction.First().FactionName + "   (" + faction.Count() + ")");
                 foreach (var group in faction.GroupBy(t => t.Class).OrderBy(g => g.Key))
                 {
                     var branch = root.Nodes.Add(UnitType.Classes[group.Key] + "   (" + group.Count() + ")");
@@ -127,7 +127,7 @@ namespace Armageddon
                 return;
             var words = query.Text.ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             var old = SelectedType;
-            int preferred = save == null ? 0 : save.MainFaction;
+            int preferred = PreferredFaction;
             var matches = types.Values.Where(t =>
                 t.Class != 13 &&
                 (factionFilter.SelectedIndex == 0 || factionFilter.SelectedIndex - 1 == t.Faction) &&

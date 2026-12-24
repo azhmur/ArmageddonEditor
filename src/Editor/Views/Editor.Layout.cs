@@ -87,9 +87,7 @@ namespace Armageddon
             query.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             hints.SetToolTip(query, "Search names, IDs, factions, traits or weapons. Ctrl+F to focus.");
             factionFilter = MakeCombo(left, 14, 76, 158);
-            factionFilter.Items.Add("All factions");
-            factionFilter.Items.AddRange(UnitType.Factions);
-            factionFilter.SelectedIndex = 0;
+            ReloadFactions();
             classFilter = MakeCombo(left, 181, 76, 197);
             classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ReloadClasses();
@@ -219,7 +217,7 @@ namespace Armageddon
                 TextRenderer.DrawText(e.Graphics, a.Xp + " XP   /   " + cost, warning.Font, new Rectangle(b.Width - 141, b.Y + 1, 135, 20), Gold, flags | TextFormatFlags.Right);
                 string action = a.Swap?.XpOnly == true ? $"XP   {a.Swap.Source.Xp} → {a.Xp}   /   " :
                     a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ";
-                TextRenderer.DrawText(e.Graphics, action + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
+                TextRenderer.DrawText(e.Graphics, action + a.Type.FactionName + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
             };
             queue.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             queue.KeyDown += (s, e) =>

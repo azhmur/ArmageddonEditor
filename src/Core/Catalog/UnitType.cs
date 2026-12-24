@@ -4,7 +4,7 @@ namespace Armageddon.Core
 {
     public sealed class UnitType
     {
-        public static readonly string[] Factions =
+        internal static readonly string[] ClassicFactions =
         {
             "Steel Legion",
             "Orks",
@@ -31,6 +31,7 @@ namespace Armageddon.Core
         };
         public int Id, Faction, Class, Size, Hp;
         public string Name, Full, Image, Traits, Search, Weapons;
+        public string FactionName;
         public int Cost;
         public string MovementType, Movement, Sight, Initiative, Melee, Ranged, Defense;
         public Weapon[] Armament;

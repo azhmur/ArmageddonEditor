@@ -61,7 +61,7 @@ namespace Armageddon
 
         static string LabelFor(UnitType t)
         {
-            return t.Full + "   ·   " + UnitType.Factions[t.Faction] + "   ·   " + UnitType.Classes[t.Class];
+            return t.Full + "   ·   " + t.FactionName + "   ·   " + UnitType.Classes[t.Class];
         }
     }
 }

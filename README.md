@@ -4,14 +4,15 @@
 
 [Download the latest signed EXE](https://github.com/azhmur/ArmageddonEditor/releases/latest/download/ArmageddonEditor.exe) · [Release notes](https://github.com/azhmur/ArmageddonEditor/releases/latest)
 
-A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon (Classic)**. It supports version 1.10, save format 14.
+A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon**. The preview supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
 **Signed release 1.4.1** includes unit browsing, recruitment, replacement, revival and manual game folder selection. The executable keeps its original filename, `ArmageddonEditor.exe`. See the [1.4.1 guide](https://github.com/azhmur/ArmageddonEditor/blob/v1.4.1/docs/QuickStart.txt) for that version.
 
-**1.5.0 Preview 2** is available as source on this branch. Build it locally for the new features below. Keep your original saves. The preview has been tested on copies and has not been verified in the game.
+**1.5.0 Preview 3** can be built locally for the features below. Keep your original saves. An edited Krieg campaign loaded in MegaMod with the expected prestige, turn limit, four-weapon replacement and new reserve unit.
 
 ### New in the preview
 
+- Switch between Classic and Community with MegaMod. Load the matching save folder, factions and up to four weapons per unit.
 - Change XP for deployed or reserve units for free. Preview rank bonuses and their effect on damage.
 - Edit current, remaining or final turns and adjust the first player's prestige.
 - Preview prestige charges and compare attack damage against two independently selectable Ork targets.
@@ -43,7 +44,13 @@ The script builds and runs the tests, publishes only the editor, and checks that
 
 To publish directly, run **dotnet publish ArmageddonEditor.csproj -c Release**. For development open ArmageddonEditor.sln or the project itself in Visual Studio.
 
-Steam libraries are detected automatically. For other installations, use **Game folder…** to browse or paste the directory containing `data\unittypes.whdat`. The editor remembers the selection under `%LOCALAPPDATA%\ArmageddonEditor`. **Detect Steam** restores automatic detection. Only the Steam game data has been tested.
+Steam libraries are detected automatically. For other installations, use **Game folder…** to browse or paste the directory containing `data\unittypes.whdat`. The editor remembers the selection under `%LOCALAPPDATA%\ArmageddonEditor`. **Detect Steam** restores automatic detection.
+
+### Community v1.11 with MegaMod
+
+Choose **Game folder → Find MegaMod → Use folder**, or select the modded installation manually. The editor recognizes the MegaMod notes file or `data/availkrieg1.whdat`. It lists saves from `Documents\My Games\Warhammer 40,000 Armageddon Community\SAVE` and checks the save version before loading. Open the new copy with that installation's own `ArmageddonGame.exe`. The title bar identifies the active edition.
+
+The catalog reads all four weapon slots and retains repeated weapons. When definitions repeat, the first usable row for each ID wins. Entries with invalid factions or zero HP are skipped. The tested MegaMod catalog contains 1,201 usable types, including 251 with four weapons. Damage estimates use catalog HP and omit difficulty bonuses and mod-specific combat effects. The game shows base stats on its unit card. The editor estimates the additional effect of XP.
 
 ## Deterministic builds and symbols
 
@@ -59,7 +66,7 @@ Open a save, queue additions or revivals and choose **Save new copy**. Use a new
 
 Use **Roster → Replace unit…** to preview a new type and queue a change. Remaining health scales proportionally. The editor retains compatible transports and warns before removing an incompatible one. Mounted units require a compatible replacement until dismounted.
 
-Only the first player's roster is edited. Recovery requires a supported casualty record still present in that save. Replacement, revival and limit changes have been checked on save copies but have not been confirmed in-game. Keep your original files.
+Only the first player's roster is edited. Recovery requires a supported casualty record still present in that save. Revival and core limit changes have been checked on copies and remain unverified in-game. Keep your original files.
 
 See the [quick start guide](docs/QuickStart.txt) for controls, deployment and campaign limitations.
 
@@ -116,4 +123,4 @@ For additional checks, place copies of supported campaign saves in a separate di
 .\Build.ps1 -GameRoot 'C:\Games\Warhammer 40000 Armageddon' -SampleDirectory 'C:\CampaignSamples'
 ```
 
-Integration tests use the stock game catalog, compare record bytes, verify that source files stay intact and check refusal to overwrite existing files. They check XP and history for replacements and revivals. The test runner also exercises the Windows Forms catalog and dialogs using a sample save. Each run writes new save copies under `artifacts\tests`. These files can contain personal campaign data. Keep them out of source control.
+Use a matching directory of save copies for each installation. Integration tests exercise the Classic or MegaMod catalog, compare record bytes, verify that source files stay intact and check refusal to overwrite existing files. They check XP and history for replacements and revivals. The test runner also exercises the Windows Forms catalog and dialogs using a sample save. Each run writes new save copies under `artifacts\tests`. These files can contain personal campaign data. Keep them out of source control.

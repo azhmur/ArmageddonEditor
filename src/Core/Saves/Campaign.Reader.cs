@@ -104,7 +104,9 @@ namespace Armageddon.Core
             Check(file != null && file.Length >= 4096 && file.Length <= MaximumSaveSize);
             data = (byte[])file.Clone();
             ReadString();
-            Check(ReadInt() == 14 && ReadString(32) == "v1.10", "This editor supports Armageddon v1.10 campaign saves (format 14).");
+            Check(ReadInt() == 14, "This editor requires a format 14 campaign save.");
+            Version = ReadString(32);
+            Check(Version == "v1.10" || Version == "v1.11", "Supported campaigns are Classic v1.10 and Community v1.11.");
             string module = ReadString(256);
             int current = FindLiveSnapshot();
             pos = current + 12;
@@ -172,13 +174,12 @@ namespace Armageddon.Core
             return current;
         }
 
-        // Two observed rule blocks. Validate the player strings and roster
-        // structure independently before accepting either layout.
+        // Community Salamanders has a 392-byte rules block.
         int FindPlayer(int settings, out string playerName)
         {
             playerName = null;
             int playerOffset = -1;
-            foreach (int delta in new[] { 384, 408 })
+            foreach (int delta in new[] { 384, 392, 408 })
             {
                 pos = settings + delta;
                 try

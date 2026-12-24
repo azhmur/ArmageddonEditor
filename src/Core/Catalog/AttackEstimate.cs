@@ -69,7 +69,7 @@ namespace Armageddon.Core
             if (!int.TryParse(target.Defense, out var defense) ||
                 !int.TryParse(unit.Ranged.TrimEnd('%'), out var ranged) ||
                 !int.TryParse(unit.Melee.TrimEnd('%'), out var melee) ||
-                unit.Size > 500 || target.Size > 100 || target.Hp > 100 ||
+                unit.Size > 500 || target.Size > 100 || (long)target.Size * target.Hp > 10000 ||
                 unit.Armament.Any(w => w.Strength == null || w.MaxRange > 30))
                 return double.NaN;
 

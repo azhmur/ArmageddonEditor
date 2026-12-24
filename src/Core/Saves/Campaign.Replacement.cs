@@ -24,6 +24,12 @@ namespace Armageddon.Core
             return result;
         }
 
+        // Some DLC scenarios retain their original chapter ID even when MegaMod
+        // groups multiple chapters under a single catalog faction.
+        int ReplacementFaction(Replacement swap) =>
+            Version == "v1.11" && swap.Original.Faction == swap.Target.Faction
+                ? swap.Source.Faction : swap.Target.Faction;
+
         // IDs are length-prefixed strings. Copy unmodified ranges using offsets
         // in the original file, even when a replacement changes the record size.
         void WriteRoster(BinaryWriter writer, int start, int end, IReadOnlyList<Entry> roster,
@@ -39,7 +45,7 @@ namespace Armageddon.Core
                 {
                     writer.Write(data, cursor, unit.TypeAt - cursor);
                     WriteString(writer, swap.CurrentId.ToString());
-                    writer.Write(swap.Target.Faction);
+                    writer.Write(ReplacementFaction(swap));
                     writer.Write(0); // First player, checked by ReadGroup.
                     WriteString(writer, swap.Target.Id.ToString());
                     WriteString(writer, swap.Carrier?.Id.ToString() ?? "");
@@ -79,7 +85,7 @@ namespace Armageddon.Core
                     continue;
                 }
                 Check(next.Id == swap.Target.Id && next.CurrentId == swap.CurrentId &&
-                    next.Faction == swap.Target.Faction && next.Transport == (swap.Carrier?.Id ?? 0));
+                    next.Faction == ReplacementFaction(swap) && next.Transport == (swap.Carrier?.Id ?? 0));
                 Check(next.Strength == swap.Strength && next.Max == swap.MaxStrength && next.Hp == swap.Hp);
                 Check(next.Name == old.Name && next.Number == old.Number);
                 Check(SameBytes(result, old.Start, old.TypeAt, next.Start, next.TypeAt));

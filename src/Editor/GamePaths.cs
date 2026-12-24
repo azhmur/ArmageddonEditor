@@ -8,12 +8,21 @@ namespace Armageddon
 {
     internal static class GamePaths
     {
-        public static string Saves
+        public static string SaveFolder(bool community) =>
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "My Games",
+                community ? "Warhammer 40,000 Armageddon Community" : "Warhammer 40,000 Armageddon", "SAVE");
+
+        public static string FindMegaMod()
         {
-            get
+            foreach (var drive in DriveInfo.GetDrives())
             {
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "My Games", "Warhammer 40,000 Armageddon", "SAVE");
+                if (drive.DriveType != DriveType.Fixed)
+                    continue;
+                var root = Path.Combine(drive.Name, "Games", "Warhammer 40000 Armageddon MegaMod");
+                if (File.Exists(Path.Combine(root, "data", "unittypes.whdat")))
+                    return root;
             }
+            return null;
         }
 
         static readonly string SettingsFile = Path.Combine(

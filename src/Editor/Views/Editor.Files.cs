@@ -10,6 +10,27 @@ namespace Armageddon
 {
     internal sealed partial class Editor
     {
+        string SaveFolder => GamePaths.SaveFolder(types.IsMegaMod);
+
+        // The Salamanders scenario keeps the old chapter ID on deployed records.
+        // Prefer the faction the selected installation assigns to the unit type.
+        int PreferredFaction => save == null ? 0 : save.Deployed.Concat(save.Reserve)
+            .Where(r => !r.Auxiliary).GroupBy(r => types.TryGetValue(r.Id, out var t) ? t.Faction : r.Faction)
+            .OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
+
+        void UpdateWindowTitle()
+        {
+            Text = Program.AppName + (types.IsMegaMod ? "   |   Community 1.11 · MegaMod" : "   |   Classic 1.10");
+        }
+
+        void ReloadFactions()
+        {
+            factionFilter.Items.Clear();
+            factionFilter.Items.Add("All factions");
+            factionFilter.Items.AddRange(types.Factions);
+            factionFilter.SelectedIndex = 0;
+        }
+
         void ReloadClasses()
         {
             classFilter.Items.Clear();
@@ -28,19 +49,38 @@ namespace Armageddon
                     return;
                 if (string.Equals(GameRoot, dialog.Root, StringComparison.OrdinalIgnoreCase))
                     return;
-                GameRoot = dialog.Root;
-                types = dialog.Catalog;
-                ResetChanges();
-                switching = true;
-                query.Clear();
-                factionFilter.SelectedIndex = 0;
-                ReloadClasses();
-                ReloadTargets();
-                units.SelectedNode = null;
-                switching = false;
-                UpdateQueue();
-                Filter();
+                SwitchInstallation(dialog.Root, dialog.Catalog);
             }
+        }
+
+        internal void SwitchInstallation(string root, UnitCatalog catalog)
+        {
+            bool changedEdition = types.IsMegaMod != catalog.IsMegaMod;
+            GameRoot = root;
+            types = catalog;
+            UpdateWindowTitle();
+            ResetChanges();
+            switching = true;
+            if (changedEdition)
+            {
+                source = null;
+                save = null;
+                summary.Text = "Open a save from the selected installation.";
+                mode.Text = prestige.Text = "";
+                hints.SetToolTip(saves, "");
+                hints.SetToolTip(summary, "");
+                hints.SetToolTip(prestige, "");
+            }
+            query.Clear();
+            ReloadFactions();
+            ReloadClasses();
+            ReloadTargets();
+            units.SelectedNode = null;
+            switching = false;
+            UpdateQueue();
+            Filter();
+            if (changedEdition)
+                RefreshFiles(null);
         }
 
         void Info(string message)
@@ -53,7 +93,7 @@ namespace Armageddon
             using (var d = new OpenFileDialog
             {
                 Filter = "Armageddon save (*.whsav)|*.whsav",
-                InitialDirectory = GamePaths.Saves,
+                InitialDirectory = SaveFolder,
                 CheckFileExists = true,
                 RestoreDirectory = true
             }
@@ -65,10 +105,10 @@ namespace Armageddon
 
         void RefreshFiles(string path)
         {
-            if (Directory.Exists(GamePaths.Saves))
+            paths.Clear();
+            if (Directory.Exists(SaveFolder))
             {
-                paths.Clear();
-                paths.AddRange(new DirectoryInfo(GamePaths.Saves).GetFiles("*.whsav").OrderByDescending(f => f.LastWriteTimeUtc).Select(f => f.FullName));
+                paths.AddRange(new DirectoryInfo(SaveFolder).GetFiles("*.whsav").OrderByDescending(f => f.LastWriteTimeUtc).Select(f => f.FullName));
             }
 
             if (source != null && !paths.Contains(source))
@@ -90,6 +130,10 @@ namespace Armageddon
             try
             {
                 var next = Campaign.Open(path);
+                if ((next.Version == "v1.11") != types.IsMegaMod)
+                    throw new InvalidDataException(next.Version == "v1.11"
+                        ? "Community save. Choose Game folder → Find MegaMod → Use folder before opening it."
+                        : "Classic save. Choose the original installation under Game folder before opening it.");
                 if (!paths.Contains(path))
                 {
                     paths.Insert(0, path);

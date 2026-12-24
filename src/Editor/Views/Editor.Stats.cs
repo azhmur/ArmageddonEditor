@@ -257,7 +257,7 @@ namespace Armageddon
                     context.Text = carrier ? "Transport for " + row.Title : row.Context;
                     var estimate = t?.Attack.AtXp(row.Xp);
                     var bonus = estimate?.Bonus;
-                    category.Text = t == null ? "UNIT UNAVAILABLE" : $"{UnitType.Factions[t.Faction]}  /  {UnitType.Classes[t.Class]}  /  #{t.Id}" +
+                    category.Text = t == null ? "UNIT UNAVAILABLE" : $"{t.FactionName}  /  {UnitType.Classes[t.Class]}  /  #{t.Id}" +
                         $"    •    HP vs {estimate.LightTarget?.Name ?? "Light"} {estimate.LightText}   /   {estimate.HeavyTarget?.Name ?? "Heavy"} {estimate.HeavyText}";
                     tips.SetToolTip(category, estimate?.Description ?? "");
                     explanation.Text = bonus == null ? "" : $"Rank {bonus.Rank}   /   {row.Xp} XP    •    Values include XP bonuses in parentheses. Accuracy caps at 100%.";

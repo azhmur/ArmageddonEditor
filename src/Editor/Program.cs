@@ -19,7 +19,7 @@ namespace Armageddon
             try
             {
                 string root = GamePaths.FindGame();
-                Dictionary<int, UnitType> catalog = null;
+                UnitCatalog catalog = null;
                 string error = null;
                 if (root != null)
                 {

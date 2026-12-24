@@ -89,11 +89,36 @@ namespace Armageddon.Tests
             return roster.Count;
         }
 
-        public static int Run(string[] args)
+        static void CheckMegaMod(UnitCatalog types)
         {
-            if (!Directory.EnumerateFiles(args[1], "*.whsav").Any())
-                throw new InvalidDataException("The sample folder contains no saves.");
-            var types = UnitCatalog.Load(args[0]);
+            Assert(types.Count > 1000 && types.DuplicateUnits > 0 && types.SkippedUnits > 0);
+            Assert(types[600].FactionName == "Adeptus Astartes" && types[5250].FactionName == "Chaos");
+            Assert(types[1806].FactionName != types[5154].FactionName);
+            Assert(types[6].Armament[0] == types[6].Armament[1]);
+            Assert(types[622].Armament.Length == 4 && types[622].Armament[3].Id == "Power Claymore");
+            var shovel = types[243].Armament[3];
+            Assert(shovel.Id == "Sapper shovel" && shovel.Shots == "6" && shovel.Piercing == "5%" && shovel.Accuracy == "90%");
+            Assert(types[5250].Hp == 19);
+            Assert(types[622].Attack.AtXp(200).Bonus.Attack == 4);
+            Assert(types[388].Hp == 135 && types[423].Hp == 345);
+            foreach (var target in AttackEstimate.HeavyTargets(types))
+            {
+                var estimate = new AttackEstimate(types[170], types[319], target);
+                Assert(estimate.Heavy > 0 && estimate.Heavy <= target.Size * target.Hp + 0.0001);
+            }
+            var four = types[622];
+            var three = new UnitType
+            {
+                Armament = four.Armament.Take(3).ToArray(), Size = four.Size, Traits = four.Traits,
+                Ranged = four.Ranged, Melee = four.Melee
+            };
+            Assert(four.Attack.Heavy > new AttackEstimate(three, types[319], types[388]).Heavy);
+            Console.WriteLine("MegaMod catalog verified. Four weapons on {0} distinct types.",
+                types.Values.Count(t => t.Armament.Length == 4));
+        }
+
+        static void CheckClassic(UnitCatalog types)
+        {
             Assert(types[694].Attack.Heavy == 0 && types[694].Attack.Light == 0);
             Assert(Math.Abs(types[6].Attack.Light - 16.47) < 0.001 && types[6].Attack.Heavy == 0);
             Assert(types[170].Attack.Heavy > 0 && types[622].Attack.Light > types[6].Attack.Light);
@@ -133,6 +158,17 @@ namespace Armageddon.Tests
             Assert(squad.Armament.Length == 3 && squad.Armament[0].Shots == "3" && squad.Armament[2].Range == "Melee");
             Assert(types[170].Armament[0].Strength == "90" && types[170].Armament[0].Piercing == "20%");
             Assert(types[687].Movement == "6" && types[694].Armament.Length == 0);
+        }
+
+        public static int Run(string[] args)
+        {
+            if (!Directory.EnumerateFiles(args[1], "*.whsav").Any())
+                throw new InvalidDataException("The sample folder contains no saves.");
+            var types = UnitCatalog.Load(args[0]);
+            if (types.IsMegaMod)
+                CheckMegaMod(types);
+            else
+                CheckClassic(types);
             Assert(types.Values.All(t => t.Armament.Length <= 4 && !t.MovementType.StartsWith("#") && t.Armament.All(w => w.Strength != null && w.Accuracy != null)));
             int n = 0, fail = 0, exact = 0, revivals = 0, lossSaves = 0;
             var queue = new List<Addition>
@@ -158,6 +194,14 @@ namespace Armageddon.Tests
                 {
                     byte[] original = File.ReadAllBytes(path);
                     var save = new Campaign(original);
+                    Assert(save.Version == (types.IsMegaMod ? "v1.11" : "v1.10"));
+                    if (types.IsMegaMod && save.Deployed.Any(e => e.Id == 602))
+                    {
+                        var veteran = save.Deployed.First(e => e.Id == 602);
+                        var change = Addition.Replace(new Replacement(veteran, types[605], types));
+                        var changed = new Campaign(save.Edit(new[] { change }, false, WithFunds(save)));
+                        Assert(changed.Deployed.First(e => e.Number == veteran.Number && e.X == veteran.X && e.Y == veteran.Y).Faction == veteran.Faction);
+                    }
                     CheckMissionAndRoster(save, original, types);
                     var veterans = save.Deployed.Concat(save.Reserve).ToList();
                     if (veterans.Count != 0)
@@ -270,6 +314,7 @@ namespace Armageddon.Tests
 
                     string dest = Path.Combine(output, Path.GetFileName(path));
                     save.SaveNew(dest, queue, false, funds);
+                    Assert(Campaign.Open(dest).Version == save.Version);
                     bool refused = false;
                     try
                     {

@@ -8,7 +8,8 @@ namespace Armageddon.Core
 {
     public sealed partial class Campaign
     {
-        // v1.10, format 14. All integers are little-endian. Strings count bytes.
+        // Classic and Community use format 14. Integers are little-endian.
+        public readonly string Version;
         const int MaximumSaveSize = 32 * 1024 * 1024;
         static readonly Encoding Bytes = Encoding.GetEncoding(28591);
         readonly byte[] data;

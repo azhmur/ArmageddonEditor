@@ -7,8 +7,34 @@ using System.Text.RegularExpressions;
 
 namespace Armageddon.Core
 {
-    public static class UnitCatalog
+    public sealed class UnitCatalog : Dictionary<int, UnitType>
     {
+        public bool IsMegaMod { get; private set; }
+        public int DuplicateUnits { get; private set; }
+        public int SkippedUnits { get; private set; }
+        public string[] Factions { get; private set; }
+
+        static string[] ReadFactions(string root)
+        {
+            var names = UnitType.ClassicFactions.ToList();
+            string path = Path.Combine(root, "data", "strings.whdat");
+            if (File.Exists(path))
+                foreach (var line in File.ReadLines(path, Encoding.Default))
+                {
+                    var cells = line.Split('\t');
+                    const string prefix = "IDS_FACTION";
+                    if (cells.Length < 2 || !cells[0].StartsWith(prefix, StringComparison.Ordinal) ||
+                        !int.TryParse(cells[0].Substring(prefix.Length), out int number) ||
+                        number < 1 || number > 128 || string.IsNullOrWhiteSpace(cells[1]))
+                        continue;
+                    while (names.Count < number)
+                        names.Add("Faction " + names.Count);
+                    names[number - 1] = cells[1].Trim();
+                }
+            // MegaMod uses the same localized name for two different Xenos IDs.
+            return names.Select((name, id) => names.Count(n => n == name) > 1 ? name + " (#" + id + ")" : name).ToArray();
+        }
+
         static Dictionary<string, Weapon> ReadWeapons(string path)
         {
             var result = new Dictionary<string, Weapon>(StringComparer.Ordinal);
@@ -20,6 +46,9 @@ namespace Armageddon.Core
                 if (f.Length < 11 || f[0].StartsWith("#") || string.IsNullOrWhiteSpace(f[0]))
                     continue;
                 string id = f[0].Trim();
+                // The Community game uses the first Sapper shovel row (6 shots).
+                if (result.ContainsKey(id))
+                    continue;
                 result[id] = new Weapon
                 {
                     Id = id,
@@ -40,9 +69,14 @@ namespace Armageddon.Core
             return result;
         }
 
-        public static Dictionary<int, UnitType> Load(string root)
+        public static UnitCatalog Load(string root)
         {
-            var dict = new Dictionary<int, UnitType>();
+            var dict = new UnitCatalog
+            {
+                IsMegaMod = File.Exists(Path.Combine(root, "MEGAMOD_NOTES.txt")) ||
+                    File.Exists(Path.Combine(root, "data", "availkrieg1.whdat")),
+                Factions = ReadFactions(root)
+            };
             var rates = Experience.Read(Path.Combine(root, "data", "exp.whdat"));
             var weapons = ReadWeapons(Path.Combine(root, "data", "weapons.whdat"));
             string moves = Path.Combine(root, "data", "movement.whdat");
@@ -63,6 +97,8 @@ namespace Armageddon.Core
                 int id;
                 if (!int.TryParse(f[0], out id))
                     continue;
+                if (f.Length < 20)
+                    throw new InvalidDataException("Incomplete unit data for #" + id);
                 if (!int.TryParse(f[5], out int price) || price < 0)
                     throw new InvalidDataException("Invalid prestige cost for unit #" + id);
                 int move;
@@ -89,18 +125,29 @@ namespace Armageddon.Core
                     Armament = armament,
                     Weapons = string.Join(", ", armament.Select(w => w.Id))
                 };
-                if (t.Class < 1 || t.Class > 13 || t.Faction < 0 || t.Faction >= UnitType.Factions.Length || t.Size < 1 || t.Hp < 1 || t.Id < 1)
+                if (t.Class < 1 || t.Class > 13 || t.Faction < 0 || t.Faction >= dict.Factions.Length || t.Size < 1 || t.Hp < 1 || t.Id < 1)
+                {
+                    dict.SkippedUnits++;
                     continue;
+                }
+                t.FactionName = dict.Factions[t.Faction];
                 if (Regex.IsMatch(f[3], @"^[\w -]+$"))
                     t.Image = Path.Combine(root, "UI", "big_unit_images", f[3] + ".png");
-                t.Search = (id + " " + t.Name + " " + t.Full + " " + UnitType.Factions[t.Faction] + " " + UnitType.Classes[t.Class] + " " + t.Weapons + " " + t.Traits + " " + string.Join(" ", armament.Select(w => w.Name))).ToLowerInvariant();
+                t.Search = (id + " " + t.Name + " " + t.Full + " " + t.FactionName + " " + UnitType.Classes[t.Class] + " " + t.Weapons + " " + t.Traits + " " + string.Join(" ", armament.Select(w => w.Name))).ToLowerInvariant();
                 if (t.Class <= rates.Count)
                     t.XpRates = rates[t.Class - 1];
+                // Keep the first valid definition for repeated mod IDs.
+                if (dict.ContainsKey(id))
+                {
+                    dict.DuplicateUnits++;
+                    continue;
+                }
                 dict.Add(id, t);
             }
 
             if (dict.Count == 0)
                 throw new InvalidDataException("The game unit list is empty.");
+            dict.Factions = dict.Factions.Take(dict.Values.Max(t => t.Faction) + 1).ToArray();
             var light = AttackEstimate.LightTargets(dict).OrderByDescending(t => t.Id == AttackEstimate.DefaultLightId).FirstOrDefault();
             var heavy = AttackEstimate.HeavyTargets(dict).OrderByDescending(t => t.Id == AttackEstimate.DefaultHeavyId).FirstOrDefault();
             SetTargets(dict, light, heavy);
