@@ -5,6 +5,7 @@ namespace Armageddon.Core
     public sealed class Entry
     {
         internal int Start, End, StatsAt;
+        internal int TypeAt, AfterTransport;
         public int Id, Transport, Number, Xp, Strength, Max, Hp, Faction, X, Y;
         public int Morale, CurrentId;
         public string Name;

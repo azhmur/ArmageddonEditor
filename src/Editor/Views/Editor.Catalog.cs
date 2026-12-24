@@ -26,10 +26,11 @@ namespace Armageddon
 
         void DrawType(object sender, DrawTreeNodeEventArgs e)
         {
+            var tree = (TreeView)sender;
             var node = e.Node;
             var t = node.Tag as UnitType;
-            var b = new Rectangle(0, e.Bounds.Y, units.ClientSize.Width, units.ItemHeight);
-            bool sel = node == units.SelectedNode;
+            var b = new Rectangle(0, e.Bounds.Y, tree.ClientSize.Width, tree.ItemHeight);
+            bool sel = node == tree.SelectedNode;
             var color = t != null ? Ink : node.Level == 0 ? Field : Color.FromArgb(24, 34, 42);
             using (var brush = new SolidBrush(sel ? Color.FromArgb(53, 78, 81) : color))
                 e.Graphics.FillRectangle(brush, b);
@@ -47,8 +48,34 @@ namespace Armageddon
             }
             else
             {
-                TextRenderer.DrawText(e.Graphics, t.Name, Font, new Rectangle(40, b.Y, b.Width - 95, b.Height), White, flags);
-                TextRenderer.DrawText(e.Graphics, "#" + t.Id, warning.Font, new Rectangle(b.Width - 53, b.Y, 46, b.Height), sel ? Gold : Muted, flags | TextFormatFlags.Right);
+                const int nameLeft = 40, costWidth = 60, rightMargin = 7;
+                int costLeft = b.Width - rightMargin - costWidth;
+                var nameBounds = new Rectangle(nameLeft, b.Y, costLeft - nameLeft - 2, b.Height);
+                var costBounds = new Rectangle(costLeft, b.Y, costWidth, b.Height);
+                TextRenderer.DrawText(e.Graphics, t.Name, Font, nameBounds, White, flags);
+                TextRenderer.DrawText(e.Graphics, t.Cost + " P", warning.Font, costBounds,
+                    sel ? Gold : Muted, flags | TextFormatFlags.Right);
+            }
+        }
+
+        static void PopulateCatalog(TreeView tree, List<TreeNode> rows, IEnumerable<UnitType> matches, int preferred)
+        {
+            tree.Nodes.Clear();
+            rows.Clear();
+            foreach (var faction in matches.GroupBy(t => t.Faction).OrderBy(g => g.Key == preferred ? 0 : 1).ThenBy(g => UnitType.Factions[g.Key]))
+            {
+                var root = tree.Nodes.Add(UnitType.Factions[faction.Key] + "   (" + faction.Count() + ")");
+                foreach (var group in faction.GroupBy(t => t.Class).OrderBy(g => g.Key))
+                {
+                    var branch = root.Nodes.Add(UnitType.Classes[group.Key] + "   (" + group.Count() + ")");
+                    foreach (var t in group.OrderBy(t => t.Name).ThenBy(t => t.Id))
+                    {
+                        var leaf = branch.Nodes.Add(t.Name);
+                        leaf.Tag = t;
+                        leaf.ToolTipText = LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id;
+                        rows.Add(leaf);
+                    }
+                }
             }
         }
 
@@ -68,24 +95,7 @@ namespace Armageddon
             switching = true;
             try
             {
-                units.Nodes.Clear();
-                leaves.Clear();
-                foreach (var faction in matches.GroupBy(t => t.Faction).OrderBy(g => g.Key == preferred ? 0 : 1).ThenBy(g => UnitType.Factions[g.Key]))
-                {
-                    var root = units.Nodes.Add(UnitType.Factions[faction.Key] + "   (" + faction.Count() + ")");
-                    foreach (var group in faction.GroupBy(t => t.Class).OrderBy(g => g.Key))
-                    {
-                        var branch = root.Nodes.Add(UnitType.Classes[group.Key] + "   (" + group.Count() + ")");
-                        foreach (var t in group.OrderBy(t => t.Name).ThenBy(t => t.Id))
-                        {
-                            var leaf = branch.Nodes.Add(t.Name);
-                            leaf.Tag = t;
-                            leaf.ToolTipText = LabelFor(t) + "   /   #" + t.Id;
-                            leaves.Add(leaf);
-                        }
-                    }
-                }
-
+                PopulateCatalog(units, leaves, matches, preferred);
                 if (words.Length > 0 || classFilter.SelectedIndex > 0)
                     units.ExpandAll();
                 var selected = leaves.FirstOrDefault(n => n.Tag == old) ?? leaves.FirstOrDefault(n => !((UnitType)n.Tag).Special) ?? leaves.FirstOrDefault();

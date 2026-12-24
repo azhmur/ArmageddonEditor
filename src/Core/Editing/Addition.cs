@@ -7,18 +7,26 @@ namespace Armageddon.Core
         public UnitType Type, Transport;
         public int Xp;
         public Entry Revival;
-        public bool IsCore
+        public Replacement Swap { get; private set; }
+        public bool AddsCoreSlot => Swap == null && (Revival == null || !Revival.Auxiliary);
+
+        public static Addition Replace(Replacement swap)
         {
-            get
+            return new Addition
             {
-                return Revival == null || !Revival.Auxiliary;
-            }
+                Swap = swap,
+                Type = swap.Target,
+                Transport = swap.Carrier,
+                Xp = swap.Source.Xp
+            };
         }
 
         public string DisplayName
         {
             get
             {
+                if (Swap != null)
+                    return Swap.Source.DisplayName(Swap.Original.Name) + " → " + Type.Name;
                 return Revival == null ? Type.Name : Revival.DisplayName(Type.Name);
             }
         }

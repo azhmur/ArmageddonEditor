@@ -72,11 +72,14 @@ namespace Armageddon.Core
 
         public byte[] Edit(IList<Addition> additions, bool fit)
         {
-            Check(additions.Count > 0 && additions.Count <= 256 && Reserve.Count + additions.Count <= 4096, "Add between 1 and 256 units per copy.");
+            Check(additions.Count > 0 && additions.Count <= 256, "Queue between 1 and 256 changes per copy.");
+            var swaps = CollectReplacements(additions);
+            additions = additions.Where(a => a.Swap == null).ToList();
+            Check(Reserve.Count + additions.Count <= 4096, "Too many units in reserve.");
             int serial = Deployed.Concat(Reserve).Concat(Lost).Select(r => r.Number).DefaultIfEmpty(0).Max();
             Check(serial < 1000000);
-            int projected = Core + additions.Count(a => a.IsCore);
-            int cap = fit ? Math.Max(Limit, projected) : Limit;
+            int projected = Core + additions.Count(a => a.AddsCoreSlot);
+            int cap = fit && additions.Count > 0 ? Math.Max(Limit, projected) : Limit;
             var revived = new HashSet<Entry>();
             int firstSerial = serial;
             byte[] edited;
@@ -85,9 +88,9 @@ namespace Armageddon.Core
             {
                 w.Write(data, 0, limitAt);
                 w.Write(cap);
-                w.Write(data, limitAt + 4, reserveCountAt - limitAt - 4);
+                WriteRoster(w, limitAt + 4, reserveCountAt, Deployed, swaps);
                 w.Write(Reserve.Count + additions.Count);
-                w.Write(data, reserveCountAt + 4, insertAt - reserveCountAt - 4);
+                WriteRoster(w, reserveCountAt + 4, insertAt, Reserve, swaps);
                 foreach (var a in additions)
                 {
                     if (a.Revival != null)
@@ -109,13 +112,16 @@ namespace Armageddon.Core
                 edited = stream.ToArray();
             }
 
-            ValidateEdit(edited, additions, revived, projected, cap, firstSerial);
+            var read = new Campaign(edited);
+            ValidateEdit(read, additions, revived, projected, cap, firstSerial);
+            ValidateRoster(read, Deployed, read.Deployed, swaps);
+            ValidateRoster(read, Reserve, read.Reserve, swaps);
             return edited;
         }
 
-        void ValidateEdit(byte[] edited, IList<Addition> additions, HashSet<Entry> revived, int projected, int cap, int firstSerial)
+        void ValidateEdit(Campaign read, IList<Addition> additions, HashSet<Entry> revived, int projected, int cap, int firstSerial)
         {
-            var read = new Campaign(edited);
+            byte[] edited = read.data;
             Check(read.Limit == cap && read.Core == projected && read.Reserve.Count == Reserve.Count + additions.Count);
             Check(read.Lost.Count == Lost.Count - revived.Count && read.Deployed.Count == Deployed.Count && read.Scenario == Scenario);
             for (int k = 0; k < additions.Count; k++)
@@ -127,7 +133,7 @@ namespace Armageddon.Core
                 Check(r.Id == a.Type.Id && r.Faction == (old?.Faction ?? a.Type.Faction));
                 Check(r.Morale == 100 && r.Strength == r.Max && r.Max == (old?.Max ?? a.Type.Size));
                 Check(r.Hp == a.Type.Hp && r.Xp == a.Xp && r.Transport == (a.Transport?.Id ?? 0));
-                Check(r.Auxiliary != a.IsCore && r.Number == expectedNumber);
+                Check(r.Auxiliary != a.AddsCoreSlot && r.Number == expectedNumber);
                 if (old != null)
                 {
                     Check(r.Name == old.Name && r.End - r.Start == old.End - old.Start);

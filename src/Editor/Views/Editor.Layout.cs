@@ -17,6 +17,12 @@ namespace Armageddon
             MakeLabel(top, "ARMAGEDDON", 0, 0, 240, 36, Gold, 18, true);
             MakeLabel(top, "CAMPAIGN SAVE EDITOR", 2, 35, 216, 20, Muted, 9, true);
             sourceTitle = MakeLabel(top, "CAMPAIGN SAVE", 247, 2, 370, 20, Muted, 9, true);
+            var folder = MakeButton(top, "Game folder…", 866, 0, 150, 22, ChangeGameFolder);
+            folder.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            folder.BackColor = Ink;
+            folder.ForeColor = Green;
+            folder.Font = UiFont(9, true);
+            hints.SetToolTip(folder, "Choose the installation folder for the unit catalog and portraits.");
             saves = MakeCombo(top, 250, 28, 331);
             saves.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             saves.DropDownWidth = 550;
@@ -61,11 +67,7 @@ namespace Armageddon
             factionFilter.SelectedIndex = 0;
             classFilter = MakeCombo(left, 181, 76, 197);
             classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            classFilter.Items.Add("All classes");
-            for (int i = 1; i < 13; i++)
-                if (types.Values.Any(t => t.Class == i))
-                    classFilter.Items.Add(UnitType.Classes[i]);
-            classFilter.SelectedIndex = 0;
+            ReloadClasses();
             units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 112, 364, 269);
             units.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             units.DrawNode += DrawType;
@@ -174,7 +176,7 @@ namespace Armageddon
                 var flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
                 TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 87, 20), White, flags);
                 TextRenderer.DrawText(e.Graphics, a.Xp + " XP", warning.Font, new Rectangle(b.Width - 84, b.Y + 1, 78, 20), Gold, flags | TextFormatFlags.Right);
-                TextRenderer.DrawText(e.Graphics, (a.Revival == null ? "" : "REVIVE   /   ") + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
+                TextRenderer.DrawText(e.Graphics, (a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ") + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
             };
             queue.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             queue.KeyDown += (s, e) =>

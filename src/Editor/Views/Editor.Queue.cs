@@ -17,7 +17,7 @@ namespace Armageddon
                 return;
             if (added.Count + quantity.Value > 256)
             {
-                Info("You can add up to 256 units per copy.");
+                Info("You can queue up to 256 changes per copy.");
                 return;
             }
 
@@ -60,8 +60,9 @@ namespace Armageddon
                 return;
             }
 
-            int n = save.Core + added.Count(a => a.IsCore);
-            int cap = fit.Checked && added.Count > 0 ? Math.Max(save.Limit, n) : save.Limit;
+            int n = save.Core + added.Count(a => a.AddsCoreSlot);
+            bool incoming = added.Any(a => a.Swap == null);
+            int cap = fit.Checked && incoming ? Math.Max(save.Limit, n) : save.Limit;
             limit.Text = "Core   " + n + " / " + cap + (cap != save.Limit ? "   (was " + save.Limit + ")" : "");
             limit.ForeColor = n > cap ? Gold : Green;
             var notices = new List<string>();
@@ -69,8 +70,10 @@ namespace Armageddon
                 notices.Add("Over the core limit. Enable the option above to raise it.");
             if (added.Any(a => a.Type.Special || a.Type.Faction != save.MainFaction))
                 notices.Add("Special or other-faction units may face mission restrictions.");
-            if (save.Reserve.Count == 0 || save.ActiveSide != 0)
+            if (incoming && (save.Reserve.Count == 0 || save.ActiveSide != 0))
                 notices.Add("Deployment may have to wait until a later turn or mission.");
+            if (added.Any(a => a.Swap != null))
+                notices.Add("Replacements keep their position, XP and history.");
             if (notices.Count == 0)
                 notices.Add("Units enter reserves at full strength. The original save and requisition balance stay unchanged.");
             warning.Text = string.Join(" ", notices);

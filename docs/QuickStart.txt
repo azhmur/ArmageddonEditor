@@ -1,10 +1,27 @@
-ARMAGEDDON CAMPAIGN EDITOR 1.3
-Warhammer 40,000 Armageddon (Classic) • Steam v1.10 • Windows
+ARMAGEDDON CAMPAIGN EDITOR 1.4
+Warhammer 40,000 Armageddon (Classic) • v1.10 • Windows
 
 Keep the files together and run ArmageddonEditor.exe.
-The editor reads the unit list and preview
-art from the game installation. If it cannot locate Steam, select the game's
-data\unittypes.whdat when prompted.
+The editor reads the catalog and portraits from your installed game.
+Choose Game folder at the top right to browse or paste the installation
+folder containing data\unittypes.whdat. Choose Use folder to remember it.
+If the game cannot be found, this dialog opens automatically. To return to
+automatic detection, choose Detect Steam and then Use folder.
+
+REPLACE A ROSTER UNIT
+
+1. Open Roster, select a reserve or deployed unit and click Replace unit.
+2. Search by name, ID or weapon, or expand a faction and class. Select a
+   type to preview its stats, remaining strength and transport.
+3. Click Queue replacement. Reopen the same row to edit it, or use Remove
+   in Pending to cancel. Choose Save new copy to apply all pending changes.
+
+Replacements keep their position, unit number, custom name, XP, morale,
+kills and history. Remaining health scales to the new type, rounded up to
+a whole hit point. Compatible transports stay equipped. If a unit is riding
+in a transport, dismount in-game before choosing an incompatible type.
+Check terrain and scenario restrictions. Replacements have been tested on
+save copies and have not been verified in-game.
 
 REVIVE LOST UNITS
 
@@ -30,6 +47,7 @@ VIEW UNIT STATS
 The catalog is grouped by faction, then unit class. The main faction in the
 selected save appears first. Click a heading to expand or collapse it. Use
 Collapse all to see just the factions. Search expands matching groups.
+Each row shows the base prestige cost (P). Hover to see the unit ID.
 
 Select a unit to see its portrait, base stats, traits and weapon table on
 the right. Click the card, choose Details or press F2 for the full view.

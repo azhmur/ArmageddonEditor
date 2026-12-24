@@ -125,7 +125,7 @@ namespace Armageddon
                 Action refresh = () =>
                 {
                     int count = list.CheckedIndices.Count;
-                    int core = save.Core + added.Count(a => a.IsCore) + list.CheckedIndices.Cast<int>().Count(i => !save.Lost[i].Auxiliary);
+                    int core = save.Core + added.Count(a => a.AddsCoreSlot) + list.CheckedIndices.Cast<int>().Count(i => !save.Lost[i].Auxiliary);
                     revive.Enabled = count > 0 && count + added.Count <= 256;
                     revive.Text = count == 0 ? "Revive selected" : "Revive selected (" + count + ")";
                     none.Enabled = count > 0;

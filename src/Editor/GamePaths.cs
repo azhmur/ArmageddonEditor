@@ -16,7 +16,33 @@ namespace Armageddon
             }
         }
 
+        static readonly string SettingsFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ArmageddonEditor", "game-root.txt");
+
         public static string FindGame()
+        {
+            try
+            {
+                if (File.Exists(SettingsFile))
+                {
+                    var path = File.ReadAllText(SettingsFile).Trim();
+                    if (path.Length > 0)
+                        return path;
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return FindSteamGame();
+        }
+
+        public static void Remember(string root)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile));
+            File.WriteAllText(SettingsFile, root ?? "");
+        }
+
+        public static string FindSteamGame()
         {
             var roots = new List<string>
             {

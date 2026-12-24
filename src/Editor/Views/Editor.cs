@@ -11,7 +11,9 @@ namespace Armageddon
     internal sealed partial class Editor : Form
     {
         static readonly Color Ink = Color.FromArgb(17, 24, 30), PanelColor = Color.FromArgb(28, 38, 46), Field = Color.FromArgb(38, 52, 61), White = Color.FromArgb(242, 243, 236), Muted = Color.FromArgb(177, 196, 201), Gold = Color.FromArgb(241, 193, 110), Green = Color.FromArgb(114, 222, 182);
-        readonly Dictionary<int, UnitType> types;
+        Dictionary<int, UnitType> types;
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+        public string GameRoot { get; set; }
         readonly List<Addition> added = new List<Addition>();
         readonly List<string> paths = new List<string>();
         Campaign save;

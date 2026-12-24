@@ -68,7 +68,31 @@ namespace Armageddon.Tests
                 ExpectInvalid(() => save.Edit(new[] { new Addition { Type = type, Xp = 1001 } }, false));
                 ExpectInvalid(() => new Campaign(bytes.Take(bytes.Length - 40).ToArray()));
                 CheckRevival(save.Edit(new[] { recruit }, false), type);
+                CheckReplacement(save.Edit(pair, false), type);
             }
+        }
+
+        static void CheckReplacement(byte[] bytes, UnitType type)
+        {
+            var target = new UnitType { Id = 1234, Class = 3, Size = 6, Hp = 5, Faction = 1 };
+            var types = new Dictionary<int, UnitType> { { type.Id, type }, { target.Id, target } };
+            var original = new Campaign(bytes).Reserve[0];
+            // 7 intact models and one with 1 HP means 15 out of 30 HP.
+            Buffer.BlockCopy(BitConverter.GetBytes(8), 0, bytes, original.StatsAt, 4);
+            Buffer.BlockCopy(BitConverter.GetBytes(1), 0, bytes, original.StatsAt + 8, 4);
+            var save = new Campaign(bytes);
+            var unit = save.Reserve[0];
+            var change = Addition.Replace(new Replacement(unit, target, types));
+            var edited = save.Edit(new[] { change }, true);
+            var result = new Campaign(edited);
+            var next = result.Reserve[0];
+            Require(next.Strength == 3 && next.Max == 6 && next.Hp == 5, "Incorrect damage conversion");
+            Require(next.Id == target.Id && next.CurrentId == target.Id && next.Faction == target.Faction, "Incorrect type");
+            Require(next.Xp == 100 && next.Name == unit.Name && next.Number == unit.Number, "Veteran identity lost");
+            Require(result.Core == 2 && result.Limit == 1 && result.Reserve[1].Id == type.Id, "Roster changed");
+            Require(bytes.Skip(unit.StatsAt + 12).SequenceEqual(edited.Skip(next.StatsAt + 12)), "History changed");
+            ExpectInvalid(() => save.Edit(new[] { change, change }, false));
+            ExpectInvalid(() => result.Edit(new[] { change }, false));
         }
 
         static void CheckRevival(byte[] bytes, UnitType type)

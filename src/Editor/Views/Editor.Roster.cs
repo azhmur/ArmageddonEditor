@@ -23,7 +23,7 @@ namespace Armageddon
                 Text = save.Scenario + "   /   Current roster",
                 StartPosition = FormStartPosition.CenterParent,
                 ClientSize = new Size(940, 492),
-                MinimumSize = new Size(680, 360),
+                MinimumSize = new Size(780, 360),
                 Font = Font,
                 BackColor = PanelColor,
                 ForeColor = White
@@ -75,7 +75,8 @@ namespace Armageddon
                     view.Items.Add(item);
                 }
 
-                MakeLabel(f, "Double-click a unit or press Enter to inspect it.", 13, 446, 440, 28, Muted).Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+                var note = MakeLabel(f, "Select a unit to inspect or replace.", 13, 444, 570, 38, Muted, 9);
+                note.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
                 Action open = () =>
                 {
                     if (view.SelectedIndices.Count != 1)
@@ -85,10 +86,43 @@ namespace Armageddon
                     view.Items[index].Focused = true;
                     view.EnsureVisible(index);
                 };
-                var inspect = MakeButton(f, "View stats", 774, 445, 150, 35, open, true);
+                var inspect = MakeButton(f, "View stats", 602, 445, 142, 35, open);
                 inspect.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
                 inspect.Enabled = false;
-                view.SelectedIndexChanged += (s, e) => inspect.Enabled = view.SelectedIndices.Count == 1;
+                var replace = MakeButton(f, "Replace unit…", 754, 445, 170, 35, () =>
+                {
+                    if (view.SelectedIndices.Count != 1)
+                        return;
+                    var unit = roster[view.SelectedIndices[0]];
+                    if (ChooseReplacement(f, unit))
+                        f.DialogResult = DialogResult.OK;
+                }, true);
+                replace.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+                Action refresh = () =>
+                {
+                    inspect.Enabled = view.SelectedIndices.Count == 1;
+                    replace.Enabled = false;
+                    if (!inspect.Enabled)
+                    {
+                        note.Text = "Select a unit to inspect or replace.";
+                        return;
+                    }
+                    var unit = roster[view.SelectedIndices[0]];
+                    var pendingSwap = added.FirstOrDefault(a => a.Swap?.Source == unit);
+                    if (pendingSwap == null && added.Count >= 256)
+                        note.Text = "The queue is full. Remove a pending change first.";
+                    else if (!Replacement.Supports(unit, types))
+                        note.Text = "This unit has an unsupported type or health record.";
+                    else
+                    {
+                        replace.Enabled = true;
+                        replace.Text = pendingSwap == null ? "Replace unit…" : "Edit replacement…";
+                        note.Text = pendingSwap == null ? "Replacements keep the unit’s XP, history and position."
+                            : "Queued replacement   /   " + pendingSwap.Type.Full;
+                    }
+                };
+                view.SelectedIndexChanged += (s, e) => refresh();
+                f.Shown += (s, e) => refresh();
                 view.ItemActivate += (s, e) => open();
                 if (view.Items.Count > 0)
                 {

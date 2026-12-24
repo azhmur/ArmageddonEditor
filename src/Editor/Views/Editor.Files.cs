@@ -10,6 +10,38 @@ namespace Armageddon
 {
     internal sealed partial class Editor
     {
+        void ReloadClasses()
+        {
+            classFilter.Items.Clear();
+            classFilter.Items.Add("All classes");
+            for (int i = 1; i < 13; i++)
+                if (types.Values.Any(t => t.Class == i))
+                    classFilter.Items.Add(UnitType.Classes[i]);
+            classFilter.SelectedIndex = 0;
+        }
+
+        void ChangeGameFolder()
+        {
+            using (var dialog = new GameFolderDialog(GameRoot, CanDiscard))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                    return;
+                if (string.Equals(GameRoot, dialog.Root, StringComparison.OrdinalIgnoreCase))
+                    return;
+                GameRoot = dialog.Root;
+                types = dialog.Catalog;
+                added.Clear();
+                switching = true;
+                query.Clear();
+                factionFilter.SelectedIndex = 0;
+                ReloadClasses();
+                units.SelectedNode = null;
+                switching = false;
+                UpdateQueue();
+                Filter();
+            }
+        }
+
         void Info(string message)
         {
             MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -96,7 +128,9 @@ namespace Armageddon
             if (save == null || added.Count == 0)
                 return;
             int revivals = added.Count(a => a.Revival != null);
-            string parent = Path.GetDirectoryName(source), stem = Path.GetFileNameWithoutExtension(source) + (revivals == added.Count ? " - Revived" : " - Reinforced");
+            int swaps = added.Count(a => a.Swap != null);
+            string suffix = swaps > 0 ? " - Refit" : revivals == added.Count ? " - Revived" : " - Reinforced";
+            string parent = Path.GetDirectoryName(source), stem = Path.GetFileNameWithoutExtension(source) + suffix;
             string name = stem + ".whsav";
             for (int n = 2; File.Exists(Path.Combine(parent, name)); n++)
                 name = stem + " " + n + ".whsav";
@@ -128,7 +162,7 @@ namespace Armageddon
                     save.SaveNew(d.FileName, added, fit.Checked);
                     added.Clear();
                     RefreshFiles(d.FileName);
-                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\nRevived units   " + revivals + "\nNew units   " + (count - revivals) + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
+                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\nRevived units   " + revivals + "\nReplaced units   " + swaps + "\nNew units   " + (count - revivals - swaps) + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
                 }
                 catch (Exception ex)
                 {

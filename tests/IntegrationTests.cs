@@ -14,6 +14,47 @@ namespace Armageddon.Tests
                 throw new Exception("Assertion failed.");
         }
 
+        static int CheckReplacements(Campaign save, Dictionary<int, UnitType> types, byte[] original)
+        {
+            var roster = save.Deployed.Concat(save.Reserve).ToList();
+            if (roster.Count == 0)
+                return 0;
+            var changes = new List<Addition>();
+            foreach (var old in roster)
+            {
+                var target = types.Values.Where(t => Replacement.CanChoose(old, t, types))
+                    .OrderByDescending(t => old.Transport != 0 && types[old.Transport].CanCarry(t))
+                    .ThenByDescending(t => t.Id.ToString().Length != old.Id.ToString().Length)
+                    .First();
+                changes.Add(Addition.Replace(new Replacement(old, target, types)));
+            }
+            var bytes = save.Edit(changes, false);
+            var result = new Campaign(bytes);
+            var current = result.Deployed.Concat(result.Reserve).ToList();
+            Assert(result.Core == save.Core && result.Limit == save.Limit && current.Count == roster.Count);
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var old = roster[i];
+                var next = current[i];
+                Assert(next.Id == changes[i].Type.Id && next.Id != old.Id);
+                Assert(next.Name == old.Name && next.Xp == old.Xp && next.Morale == old.Morale);
+                Assert(next.X == old.X && next.Y == old.Y && next.Auxiliary == old.Auxiliary);
+                Assert(next.Strength > 0 && next.Strength <= next.Max && next.Max == types[next.Id].Size);
+                Assert(next.Hp > 0 && next.Hp <= types[next.CurrentId].Hp);
+                Assert(old.CurrentId == old.Id ? next.CurrentId == next.Id : next.CurrentId == old.Transport);
+                Assert(original.Skip(old.StatsAt + 12).Take(old.End - old.StatsAt - 12)
+                    .SequenceEqual(bytes.Skip(next.StatsAt + 12).Take(next.End - next.StatsAt - 12)));
+            }
+
+            var mixed = new List<Addition> { new Addition { Type = types[170] }, changes.Last() };
+            if (save.Lost.Count > 0)
+                mixed.Add(Addition.Restore(save.Lost[0], types));
+            var copy = new Campaign(save.Edit(mixed, true));
+            Assert(copy.Reserve.Count == save.Reserve.Count + mixed.Count - 1);
+            Assert(copy.Deployed.Concat(copy.Reserve).ElementAt(roster.Count - 1).Id == changes.Last().Type.Id);
+            return roster.Count;
+        }
+
         public static int Run(string[] args)
         {
             if (!Directory.EnumerateFiles(args[1], "*.whsav").Any())
@@ -43,11 +84,13 @@ namespace Armageddon.Tests
             string output = Path.Combine(args[2], Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(output);
             bool testedAll = false;
+            int replaced = 0;
             foreach (string path in Directory.GetFiles(args[1], "*.whsav"))
                 try
                 {
                     byte[] original = File.ReadAllBytes(path);
                     var save = new Campaign(original);
+                    replaced += CheckReplacements(save, types, original);
                     var recover = save.Lost.Select(r => Addition.Restore(r, types)).ToList();
                     if (recover.Count > 0)
                     {
@@ -190,6 +233,7 @@ namespace Armageddon.Tests
 
             Console.WriteLine("Catalog {0}. Passed {1}, failed {2}. Exact natural unit record matches {3}.", types.Count, n, fail, exact);
             Console.WriteLine("Revived {0} casualty records across {1} saves.", revivals, lossSaves);
+            Console.WriteLine("Verified {0} roster replacements with unchanged XP and history.", replaced);
             return fail > 0 ? 1 : 0;
         }
     }

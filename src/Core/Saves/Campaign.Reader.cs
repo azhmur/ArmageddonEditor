@@ -62,11 +62,13 @@ namespace Armageddon.Core
                     int.TryParse(match.Groups[1].Value, out r.Number);
                 ReadString();
                 ReadString();
+                r.TypeAt = pos;
                 r.CurrentId = ReadTypeId();
                 r.Faction = ReadInt();
                 Check(ReadInt() == 0, "Unexpected owner in first player roster.");
                 r.Id = ReadTypeId();
                 r.Transport = ReadTypeId(true);
+                r.AfterTransport = pos;
                 ReadString();
                 r.X = ReadInt();
                 r.Y = ReadInt();

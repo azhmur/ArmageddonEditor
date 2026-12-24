@@ -11,14 +11,15 @@ if ([bool]$GameRoot -ne [bool]$SampleDirectory) {
     throw 'To run integration tests, provide both GameRoot and SampleDirectory.'
 }
 
-$solution = Join-Path $PSScriptRoot 'ArmageddonEditor.sln'
+$project = Join-Path $PSScriptRoot 'ArmageddonEditor.csproj'
 $artifacts = Join-Path $PSScriptRoot 'artifacts'
-$application = Join-Path $PSScriptRoot "src\ArmageddonEditor\bin\$Configuration\net48"
-$tests = Join-Path $PSScriptRoot "tests\Armageddon.Tests\bin\$Configuration\net48\Armageddon.Tests.exe"
+$output = Join-Path $artifacts 'ArmageddonEditor'
+$testProject = Join-Path $PSScriptRoot 'tests\Armageddon.Tests.csproj'
+$testBin = Join-Path $PSScriptRoot "tests\bin\$Configuration\net48"
+$tests = Join-Path $testBin 'Armageddon.Tests.exe'
 
-dotnet build $solution --configuration $Configuration
-if ($LASTEXITCODE -ne 0) { throw 'Solution build failed.' }
-
+dotnet build $testProject --configuration $Configuration
+if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
 $testArguments = @()
 if ($GameRoot) {
     $testArguments = @($GameRoot, $SampleDirectory, (Join-Path $artifacts 'tests'))
@@ -26,10 +27,12 @@ if ($GameRoot) {
 & $tests @testArguments
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 
-$output = Join-Path $artifacts 'ArmageddonEditor'
-New-Item -ItemType Directory -Force -Path $output | Out-Null
-foreach ($file in 'ArmageddonEditor.exe', 'ArmageddonEditor.exe.config', 'Armageddon.Core.dll') {
-    Copy-Item -LiteralPath (Join-Path $application $file) -Destination $output -Force
+dotnet publish $project --configuration $Configuration --no-build --output $output
+if ($LASTEXITCODE -ne 0) { throw 'Publishing failed.' }
+
+$tested = Get-FileHash -LiteralPath (Join-Path $testBin 'ArmageddonEditor.exe')
+$published = Get-FileHash -LiteralPath (Join-Path $output 'ArmageddonEditor.exe')
+if ($tested.Hash -ne $published.Hash) {
+    throw 'The published editor differs from the tested binary.'
 }
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'docs\QuickStart.txt') -Destination $output -Force
-Write-Host "Editor built in $output"
+Write-Host "Editor published in $output"

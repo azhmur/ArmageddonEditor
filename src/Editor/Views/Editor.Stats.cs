@@ -40,7 +40,20 @@ namespace Armageddon
         {
             if (queue.SelectedIndex < 0)
                 return;
-            var profiles = added.Select(a => new Profile { Type = a.Type, Transport = a.Transport, Title = a.Revival == null ? a.Type.Full : a.Revival.DisplayName(a.Type.Full), Context = (a.Revival == null ? "Pending" : "Pending revival") + "     /     Full strength     /     Morale 100     /     " + a.Xp + " XP     /     " + (a.Transport == null ? "No transport" : a.Transport.Name) }).ToList();
+            var profiles = added.Select(a =>
+            {
+                var swap = a.Swap;
+                string state = swap != null
+                    ? "Replacement     /     Strength " + swap.Strength + " of " + a.Type.Size + "     /     Morale " + swap.Source.Morale
+                    : (a.Revival == null ? "Pending" : "Pending revival") + "     /     Full strength     /     Morale 100";
+                return new Profile
+                {
+                    Type = a.Type,
+                    Transport = a.Transport,
+                    Title = swap != null ? a.DisplayName : a.Revival?.DisplayName(a.Type.Full) ?? a.Type.Full,
+                    Context = state + "     /     " + a.Xp + " XP     /     " + (a.Transport?.Name ?? "No transport")
+                };
+            }).ToList();
             queue.SelectedIndex = ShowStats(this, profiles, queue.SelectedIndex);
         }
 
