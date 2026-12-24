@@ -1,4 +1,4 @@
-ARMAGEDDON CAMPAIGN EDITOR 1.5.0 PREVIEW 1
+ARMAGEDDON CAMPAIGN EDITOR 1.5.0 PREVIEW 2
 Warhammer 40,000 Armageddon (Classic) • v1.10 • Windows
 
 Keep the files together and run ArmageddonEditor.exe.
@@ -92,7 +92,13 @@ The catalog is grouped by faction, then unit class. The main faction in the
 selected save appears first. Click a heading to expand or collapse it. Use
 Collapse all to see just the factions. Search expands matching groups.
 Each row shows the base prestige cost (P). L estimates damage against a
-Gretchin swarm. H estimates damage against a Gargant. Both are expected
+Gretchin swarm. Use H target to choose the opponent for the heavy column.
+The default is a Skullhamma Battlefortress (90 defense). Choose Gargant
+(130 defense) for the most heavily armored Ork target. Changing the target
+only affects the comparison and leaves pending edits intact.
+
+For example, Mordian Anti-Tank averages 3.9 HP against the Skullhamma
+and 1.0 HP against the Gargant. Both L and H show expected
 hit points removed in one attack at the best range, using full strength
 and base accuracy. The card shows these as vs Light and vs Heavy.
 These estimates omit terrain, morale, XP and counterfire. Hover over

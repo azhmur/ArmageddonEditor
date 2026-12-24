@@ -58,6 +58,23 @@ namespace Armageddon.Tests
                 ButtonNamed(window, "+ Add to reserves").PerformClick();
                 if (queue.Items.Count != 1)
                     throw new InvalidOperationException("Failed to queue a unit.");
+                var heavy = Children(window).OfType<ComboBox>().Single(c => c.AccessibleName == "Heavy damage target");
+                var selected = tree.SelectedNode;
+                var pending = queue.Items[0];
+                var mordian = rows.Single(n => n.Tag == catalog[43]);
+                if (heavy.SelectedItem != catalog[388] || !heavy.GetItemText(heavy.SelectedItem).Contains("DEF 90") ||
+                    !mordian.ToolTipText.Contains("Skullhamma Battlefortress (DEF 90) 3.9"))
+                    throw new InvalidOperationException("Incorrect default armor target.");
+                heavy.SelectedItem = catalog[423];
+                if (tree.SelectedNode != selected || queue.Items[0] != pending ||
+                    !card.AccessibleDescription.Contains("Gargant") || !mordian.ToolTipText.Contains("Gargant (DEF 130) 1.0"))
+                    throw new InvalidOperationException("Heavy target did not update cleanly.");
+                CheckDialog(window, "Details", form =>
+                {
+                    if (!Children(form).OfType<Label>().Any(l => l.Text.Contains("Gargant ")))
+                        throw new InvalidOperationException("Selected target missing from stats.");
+                });
+                heavy.SelectedItem = catalog[388];
                 ButtonNamed(window, "Remove").PerformClick();
                 if (queue.Items.Count != 0)
                     throw new InvalidOperationException("Failed to remove a pending unit.");

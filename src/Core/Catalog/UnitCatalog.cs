@@ -98,9 +98,17 @@ namespace Armageddon.Core
 
             if (dict.Count == 0)
                 throw new InvalidDataException("The game unit list is empty.");
-            foreach (var unit in dict.Values)
-                unit.Attack = new AttackEstimate(unit, dict);
+            if (!dict.TryGetValue(AttackEstimate.DefaultHeavyId, out var heavy))
+                heavy = AttackEstimate.HeavyTargets(dict).FirstOrDefault();
+            SetHeavyTarget(dict, heavy);
             return dict;
+        }
+
+        public static void SetHeavyTarget(IDictionary<int, UnitType> types, UnitType heavy)
+        {
+            types.TryGetValue(319, out var light);
+            foreach (var unit in types.Values)
+                unit.Attack = new AttackEstimate(unit, light, heavy);
         }
     }
 }

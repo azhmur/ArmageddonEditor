@@ -75,7 +75,22 @@ namespace Armageddon
             classFilter = MakeCombo(left, 181, 76, 197);
             classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ReloadClasses();
-            units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 112, 364, 269);
+            MakeLabel(left, "H target", 14, 109, 65, 25, Color.LightSkyBlue, 10, true);
+            heavyTarget = MakeCombo(left, 80, 110, 298);
+            heavyTarget.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            heavyTarget.AccessibleName = "Heavy damage target";
+            heavyTarget.Font = UiFont(9);
+            heavyTarget.DropDownWidth = 320;
+            heavyTarget.FormattingEnabled = true;
+            heavyTarget.Format += (s, e) =>
+            {
+                if (e.ListItem is UnitType t)
+                    e.Value = $"{t.Name}   /   DEF {t.Defense}";
+            };
+            hints.SetToolTip(heavyTarget, "Choose the enemy for the H damage estimate. L always uses Gretchin. This does not edit your save.");
+            ReloadHeavyTargets();
+            heavyTarget.SelectedIndexChanged += (s, e) => ChangeHeavyTarget();
+            units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 144, 364, 237);
             units.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             units.DrawNode += DrawType;
             units.AfterCollapse += (s, e) =>

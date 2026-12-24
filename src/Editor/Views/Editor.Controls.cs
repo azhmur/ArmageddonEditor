@@ -49,7 +49,7 @@ namespace Armageddon
                 var b = e.Bounds;
                 b.X += 3;
                 b.Width -= 4;
-                TextRenderer.DrawText(e.Graphics, c.Items[e.Index].ToString(), Font, b, highlight ? Gold : White, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
+                TextRenderer.DrawText(e.Graphics, c.GetItemText(c.Items[e.Index]), c.Font, b, highlight ? Gold : White, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
             };
             return c;
         }

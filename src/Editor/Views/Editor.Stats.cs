@@ -246,7 +246,7 @@ namespace Armageddon
                     title.Text = carrier ? t.Full : row.Title;
                     context.Text = carrier ? "Transport for " + row.Title : row.Context;
                     category.Text = t == null ? "UNIT UNAVAILABLE" : UnitType.Factions[t.Faction] + "     /     " + UnitType.Classes[t.Class] + "     /     ID " + t.Id +
-                        $"     /     Est. damage   Light {t.Attack.LightText}   Heavy {t.Attack.HeavyText}";
+                        $"     /     HP vs Gretchin {t.Attack.LightText}   /   {t.Attack.HeavyTarget?.Name ?? "Heavy"} {t.Attack.HeavyText}";
                     tips.SetToolTip(category, t?.Attack.Description ?? "");
                     var old = picture.Image;
                     picture.Image = null;

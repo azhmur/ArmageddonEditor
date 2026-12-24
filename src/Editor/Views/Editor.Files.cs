@@ -35,6 +35,7 @@ namespace Armageddon
                 query.Clear();
                 factionFilter.SelectedIndex = 0;
                 ReloadClasses();
+                ReloadHeavyTargets();
                 units.SelectedNode = null;
                 switching = false;
                 UpdateQueue();

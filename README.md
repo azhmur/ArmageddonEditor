@@ -8,7 +8,7 @@ A Windows editor for single-player campaign saves from **Warhammer 40,000 Armage
 
 - Browse the unit catalog by faction and class. Each row shows the base prestige cost. Search by unit name, weapon or ID.
 - Edit the current turn, remaining turns or final turn and adjust the first player's prestige.
-- Preview prestige charges and compare expected damage against Gretchin and a Gargant.
+- Preview prestige charges and compare expected damage against Gretchin and a choice of armored Ork units.
 - Transfer rosters using JSON files or the clipboard, with a preview of replacements and new recruits.
 - Replace a deployed or reserve unit while retaining its position, identity, morale, XP, kills and history.
 - Select a unit to see its stats and weapons on the right. Press F2 for details.
@@ -74,7 +74,11 @@ The unit and transport accept IDs or unambiguous catalog names. The optional nam
 
 ### Attack estimates
 
-Light and heavy show expected HP removed from Gretchin (ID 319) and a Gargant (ID 423) in one full-strength attack. Each target uses the most effective legal range for the attacking type, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
+**L** shows expected HP removed from Gretchin. Use **H target** under the catalog filters to choose an armored opponent for **H**. The editor starts with a Skullhamma Battlefortress (90 defense). The other targets range from a Kill Krusha (70) to a Gargant (130). Switching targets updates the catalog, unit card and detail views without editing the save.
+
+For example, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. With nine expected hits at one hex, Mordian Anti-Tank averages 3.87 HP against the Skullhamma and 0.99 against the Gargant.
+
+Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
 
 The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It assumes base accuracy on open ground and ignores experience, morale, cover, retaliation, initiative, special effects and scripted modifiers. Use it to compare unit types. Actual battle results vary.
 

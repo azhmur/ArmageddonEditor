@@ -24,7 +24,7 @@ namespace Armageddon
         Label prestige;
         string source;
         bool switching;
-        ComboBox saves, factionFilter, classFilter, transport;
+        ComboBox saves, factionFilter, classFilter, heavyTarget, transport;
         TextBox query;
         Label summary, mode, total, pending, limit, warning, sourceTitle;
         Button add, write, remove, clear, viewStats, lostUnits, collapse;

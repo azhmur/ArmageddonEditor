@@ -97,8 +97,24 @@ namespace Armageddon.Tests
             Assert(types[694].Attack.Heavy == 0 && types[694].Attack.Light == 0);
             Assert(Math.Abs(types[6].Attack.Light - 16.47) < 0.001 && types[6].Attack.Heavy == 0);
             Assert(types[170].Attack.Heavy > 0 && types[622].Attack.Light > types[6].Attack.Light);
-            Assert(types.Values.All(t => t.Attack.Light >= 0 && t.Attack.Light <= 50.0001 &&
-                t.Attack.Heavy >= 0 && t.Attack.Heavy <= 18.0001));
+            // Mordian Anti-Tank fields 20 standard lascannons at 50% accuracy.
+            // At one hex, nine hits are expected. After 20% piercing, damage
+            // chance is 43% against the Skullhamma and 11% against a Gargant.
+            Assert(types[43].Attack.HeavyTarget == types[388]);
+            Assert(Math.Abs(types[43].Attack.Heavy - 3.87) < 0.00001);
+            Assert(Math.Abs(types[101].Attack.Heavy - 3.21425) < 0.001);
+            var light = types[43].Attack.Light;
+            foreach (var target in AttackEstimate.HeavyTargets(types))
+            {
+                UnitCatalog.SetHeavyTarget(types, target);
+                Assert(types[43].Attack.Light == light);
+                Assert(types.Values.All(t => t.Attack.Light >= 0 && t.Attack.Light <= 50.0001 &&
+                    t.Attack.HeavyTarget == target && t.Attack.Heavy >= 0 &&
+                    t.Attack.Heavy <= target.Size * target.Hp + 0.0001));
+                if (target.Id == 423)
+                    Assert(Math.Abs(types[43].Attack.Heavy - 0.99) < 0.00001);
+            }
+            UnitCatalog.SetHeavyTarget(types, types[388]);
             Console.WriteLine("Reaver vs light {0}, heavy {1}.", types[170].Attack.LightText, types[170].Attack.HeavyText);
             var squad = types[622];
             Assert(squad.Defense == "73" && squad.MovementType == "Leg heavy" && squad.Melee == "60%" && squad.Cost == 760);

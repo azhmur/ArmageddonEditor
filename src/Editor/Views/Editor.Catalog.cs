@@ -62,6 +62,30 @@ namespace Armageddon
             }
         }
 
+        void ReloadHeavyTargets()
+        {
+            heavyTarget.Items.Clear();
+            heavyTarget.Items.AddRange(AttackEstimate.HeavyTargets(types).ToArray());
+            heavyTarget.SelectedItem = types.Values.FirstOrDefault()?.Attack.HeavyTarget;
+            heavyTarget.Enabled = heavyTarget.Items.Count > 0;
+        }
+
+        static string UnitHint(UnitType t) =>
+            LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id + "\n" + t.Attack.Description;
+
+        void ChangeHeavyTarget()
+        {
+            if (switching || !(heavyTarget.SelectedItem is UnitType target))
+                return;
+            UnitCatalog.SetHeavyTarget(types, target);
+            // Keep the current tree expansion, transport, XP and pending edits intact.
+            foreach (var leaf in leaves)
+                leaf.ToolTipText = UnitHint((UnitType)leaf.Tag);
+            units.Invalidate();
+            card.Display(SelectedType, leaves.Count == 0);
+            hints.SetToolTip(card, SelectedType?.Attack.Description ?? "");
+        }
+
         static void PopulateCatalog(TreeView tree, List<TreeNode> rows, IEnumerable<UnitType> matches, int preferred)
         {
             tree.Nodes.Clear();
@@ -76,7 +100,7 @@ namespace Armageddon
                     {
                         var leaf = branch.Nodes.Add(t.Name);
                         leaf.Tag = t;
-                        leaf.ToolTipText = LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id + "\n" + t.Attack.Description;
+                        leaf.ToolTipText = UnitHint(t);
                         rows.Add(leaf);
                     }
                 }

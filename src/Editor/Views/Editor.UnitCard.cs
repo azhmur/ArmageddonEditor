@@ -54,6 +54,8 @@ namespace Armageddon
                 Cursor = t == null ? Cursors.Default : Cursors.Hand;
                 AccessibleName = t == null ? "Unit stats" : t.Full;
                 AccessibleDescription = t == null ? "" : string.Format("{0} models, {1} HP each, defense {2}, initiative {3}, movement {4}, spotting {5}, melee {6}, ranged {7}, cost {8}. {9}. {10}", t.Size, t.Hp, t.Defense, t.Initiative, t.Movement, t.Sight, t.Melee, t.Ranged, t.Cost, t.Traits, t.Weapons);
+                if (t != null)
+                    AccessibleDescription += ". " + t.Attack.Description;
                 Invalidate();
             }
 

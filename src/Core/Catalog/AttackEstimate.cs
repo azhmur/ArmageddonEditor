@@ -9,19 +9,32 @@ namespace Armageddon.Core
     // See the "Attack estimates" section in README.md for assumptions.
     public sealed class AttackEstimate
     {
+        public const int DefaultHeavyId = 388;
+        public UnitType HeavyTarget { get; }
         public double Light { get; }
         public double Heavy { get; }
         public string LightText => Format(Light);
         public string HeavyText => Format(Heavy);
-        public string Description => $"Estimated HP per attack at best range: Gretchin {LightText} / Gargant {HeavyText}. Full unit, base accuracy, open ground.";
+        public string Description => $"Estimated HP at best range  •  Gretchin {LightText}  /  " +
+            (HeavyTarget == null ? "No heavy target" : $"{HeavyTarget.Name} (DEF {HeavyTarget.Defense}) {HeavyText}") +
+            "\nFull strength, neutral morale, no XP, open ground.";
+
+        public static IEnumerable<UnitType> HeavyTargets(IDictionary<int, UnitType> types)
+        {
+            // Representative Ork armor, one target at each defense level.
+            foreach (int id in new[] { 382, 406, DefaultHeavyId, 419, 421, 422, 423 })
+                if (types.TryGetValue(id, out var target))
+                    yield return target;
+        }
 
         static string Format(double value) => double.IsNaN(value) ? "—" :
             value > 0 && value < 0.05 ? "<0.1" : value.ToString("0.0", CultureInfo.InvariantCulture);
 
-        public AttackEstimate(UnitType unit, IDictionary<int, UnitType> types)
+        public AttackEstimate(UnitType unit, UnitType light, UnitType heavy)
         {
-            Light = types.TryGetValue(319, out var light) ? BestAttack(unit, light) : double.NaN;
-            Heavy = types.TryGetValue(423, out var heavy) ? BestAttack(unit, heavy) : double.NaN;
+            HeavyTarget = heavy;
+            Light = light == null ? double.NaN : BestAttack(unit, light);
+            Heavy = heavy == null ? double.NaN : BestAttack(unit, heavy);
         }
 
         static double Chance(double percent) => Math.Max(0, Math.Min(1, percent / 100));
