@@ -26,29 +26,41 @@ namespace Armageddon
             UpdateQueue();
         }
 
+        void ResetChanges()
+        {
+            pendingMission = null;
+            added.Clear();
+        }
+
         void Remove()
         {
             int i = queue.SelectedIndex;
             if (i < 0)
                 return;
-            added.RemoveAt(i);
+            if (queue.SelectedItem is MissionSettings)
+                pendingMission = null;
+            else
+                added.RemoveAt(i);
             UpdateQueue();
-            if (added.Count > 0)
-                queue.SelectedIndex = Math.Min(added.Count - 1, i);
+            if (queue.Items.Count > 0)
+                queue.SelectedIndex = Math.Min(queue.Items.Count - 1, i);
         }
 
         void UpdateQueue()
         {
             lostUnits.Enabled = save != null;
+            editMission.Enabled = save != null;
             lostUnits.Text = save == null ? "Lost units" : "Lost units (" + save.Lost.Count + ")";
             queue.BeginUpdate();
             queue.Items.Clear();
             queue.Items.AddRange(added.ToArray());
-            if (added.Count > 0)
-                queue.SelectedIndex = added.Count - 1;
+            if (pendingMission != null)
+                queue.Items.Add(pendingMission);
+            if (HasPending)
+                queue.SelectedIndex = Math.Max(0, added.Count - 1);
             queue.EndUpdate();
-            pending.Text = "PENDING    /    " + added.Count;
-            clear.Enabled = remove.Enabled = write.Enabled = added.Count > 0;
+            pending.Text = "PENDING    /    " + queue.Items.Count;
+            clear.Enabled = remove.Enabled = HasPending;
             UpdateSummary();
         }
 
@@ -56,17 +68,32 @@ namespace Armageddon
         {
             if (save == null)
             {
+                write.Enabled = false;
                 warning.Text = "Open a .whsav file from the game’s SAVE folder.";
                 return;
             }
 
+            var mission = Mission;
+            long cost = mission.Cost(added);
+            long balance = mission.Prestige - cost;
+            write.Enabled = balance >= 0 && (added.Count > 0 || mission.ChangesValues(save.Mission));
+            prestige.Text = !mission.ChargePrestige ? $"Prestige   {balance}   /   FREE" :
+                cost == 0 ? $"Prestige   {balance}" : $"Prestige   {mission.Prestige} − {cost} = {balance}";
+            prestige.ForeColor = balance < 0 ? Color.Salmon : mission.ChargePrestige ? Gold : Color.Orange;
+            hints.SetToolTip(prestige, prestige.Text);
+            summary.Text = $"{save.Scenario}    /    Turn {mission.Current} of {mission.Total}    /    {save.Player}    /    {save.Core} core, {save.Reserve.Count} in reserve";
+            hints.SetToolTip(summary, $"{mission.Remaining} turns left including the current turn.");
             int n = save.Core + added.Count(a => a.AddsCoreSlot);
             bool incoming = added.Any(a => a.Swap == null);
             int cap = fit.Checked && incoming ? Math.Max(save.Limit, n) : save.Limit;
             limit.Text = "Core   " + n + " / " + cap + (cap != save.Limit ? "   (was " + save.Limit + ")" : "");
             limit.ForeColor = n > cap ? Gold : Green;
             var notices = new List<string>();
-            if (n > cap)
+            if (balance < 0)
+                notices.Add($"Short by {-balance} prestige. Remove units or adjust prestige in Turns + prestige.");
+            else if (!mission.ChargePrestige)
+                notices.Add("Prestige charges are OFF for this save.");
+            if (incoming && n > cap)
                 notices.Add("Over the core limit. Enable the option above to raise it.");
             if (added.Any(a => a.Type.Special || a.Type.Faction != save.MainFaction))
                 notices.Add("Special or other-faction units may face mission restrictions.");
@@ -75,9 +102,10 @@ namespace Armageddon
             if (added.Any(a => a.Swap != null))
                 notices.Add("Replacements keep their position, XP and history.");
             if (notices.Count == 0)
-                notices.Add("Units enter reserves at full strength. The original save and requisition balance stay unchanged.");
+                notices.Add(added.Count > 0 ? $"Roster cost   {cost} P. Balance after saving   {balance} P." :
+                    "Roster changes cost prestige. Edit turns and prestige using the button above.");
             warning.Text = string.Join(" ", notices);
-            warning.ForeColor = notices.Count > 1 || n > cap ? Gold : Muted;
+            warning.ForeColor = balance < 0 ? Color.Salmon : notices.Count > 1 || !mission.ChargePrestige || n > cap ? Gold : Muted;
             hints.SetToolTip(warning, warning.Text);
         }
     }

@@ -31,8 +31,10 @@ namespace Armageddon.Core
         };
         public int Id, Faction, Class, Size, Hp;
         public string Name, Full, Image, Traits, Search, Weapons;
-        public string Cost, MovementType, Movement, Sight, Initiative, Melee, Ranged, Defense;
+        public int Cost;
+        public string MovementType, Movement, Sight, Initiative, Melee, Ranged, Defense;
         public Weapon[] Armament;
+        public AttackEstimate Attack;
         public override string ToString()
         {
             return Name;

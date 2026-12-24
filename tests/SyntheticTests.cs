@@ -45,7 +45,9 @@ namespace Armageddon.Tests
                 var type = new UnitType
                 {
                     Id = 10,
+                    Cost = 100,
                     Class = 1,
+                    Traits = "",
                     Size = 15,
                     Hp = 2
                 };
@@ -60,6 +62,19 @@ namespace Armageddon.Tests
                     recruit
                 };
                 var expanded = new Campaign(save.Edit(pair, true));
+                Require(expanded.Mission.Prestige == 800 && save.Mission.Prestige == 1000, "Recruitment cost");
+                Require(save.Mission.Total == 15 && save.Mission.Remaining == 15, "Turn count");
+                var noUnits = Array.Empty<Addition>();
+                var lastTurn = new Campaign(save.Edit(noUnits, false, new MissionSettings(12, 12, 0)));
+                Require(lastTurn.Mission.Remaining == 1 && lastTurn.Mission.Prestige == 0, "Final turn or zero balance");
+                ExpectInvalid(() => lastTurn.Edit(pair, true));
+                ExpectInvalid(() => new MissionSettings(3, 2, 100));
+                ExpectInvalid(() => new MissionSettings(0, 10, 100));
+                ExpectInvalid(() => new MissionSettings(1, 10, -1));
+                var funded = new Campaign(lastTurn.Edit(pair, true, new MissionSettings(3, 20, 200)));
+                Require(funded.Mission.Remaining == 18 && funded.Mission.Prestige == 0, "Mixed turn and prestige edits");
+                var free = new Campaign(save.Edit(pair, false, new MissionSettings(1, 15, 1000, false)));
+                Require(free.Mission.Prestige == 1000 && free.Mission.ChargePrestige, "Free mode must not persist");
                 Require(expanded.Core == 2 && expanded.Limit == 2, "Core limit was not raised");
                 Require(expanded.Reserve.Select(r => r.Number).SequenceEqual(new[] { 1, 2 }), "Invalid serial numbers");
                 Require(new Campaign(save.Edit(pair, false)).Limit == 1, "Unexpected limit change");
@@ -69,12 +84,41 @@ namespace Armageddon.Tests
                 ExpectInvalid(() => new Campaign(bytes.Take(bytes.Length - 40).ToArray()));
                 CheckRevival(save.Edit(new[] { recruit }, false), type);
                 CheckReplacement(save.Edit(pair, false), type);
+                CheckRosterJson(save, type);
             }
+        }
+
+        static void CheckRosterJson(Campaign empty, UnitType type)
+        {
+            type.Full = "Test squad";
+            type.Name = "Squad";
+            var carrier = new UnitType { Id = 51, Name = "Truck", Full = "Test truck", Class = 13, Cost = 40, Traits = "" };
+            var alternate = new UnitType { Id = 52, Name = "Scout", Full = "Test scout", Class = 1, Cost = 50, Traits = "", Size = 3, Hp = 1 };
+            var types = new[] { type, carrier, alternate }.ToDictionary(t => t.Id);
+            var plan = RosterJson.Plan("[{\"unit\":\"Test squad\",\"transport\":51,\"xp\":200}]", empty, types, false);
+            Require(plan.Changes.Single().PrestigeCost == 140, "Carrier cost missing");
+            var save = new Campaign(empty.Edit(plan.Changes, false));
+            Require(save.Reserve[0].Xp == 200 && save.Mission.Prestige == 860, "Recruit or prestige mismatch");
+            var json = RosterJson.Export(save, types);
+            Require(RosterJson.Plan(json, save, types, false).Changes.Count == 0, "JSON round trip");
+            var changes = RosterJson.Plan("[{\"unit\":52,\"transport\":51},{\"unit\":10}]", save, types, false).Changes;
+            Require(changes[0].PrestigeCost == 50 && changes[1].PrestigeCost == 100, "Retained transport charged twice");
+            var result = new Campaign(save.Edit(changes, false));
+            Require(result.Reserve[0].Xp == 200 && result.Reserve[0].Transport == 51 &&
+                result.Reserve.Count == 2 && result.Mission.Prestige == 710, "Mixed import");
+            var disarm = RosterJson.Plan("[{\"unit\":10}]", save, types, false);
+            Require(new Campaign(save.Edit(disarm.Changes, false)).Reserve[0].Transport == 0, "Transport removal");
+            ExpectInvalid(() => RosterJson.Plan("[{\"unit\":9000}]", save, types, false));
+            ExpectInvalid(() => RosterJson.Plan("[{\"unit\":51}]", save, types, false));
+            ExpectInvalid(() => RosterJson.Plan("[{\"unit\":10,\"transport\":52}]", save, types, false));
+            ExpectInvalid(() => RosterJson.Plan("[{\"unit\":10,\"xp\":9999}]", empty, types, false));
+            ExpectInvalid(() => RosterJson.Plan("[{\"unit\":10,\"aux\":true}]", empty, types, true));
+            Require(RosterJson.Plan("[{\"unit\":10,\"aux\":true}]", empty, types, false).Skipped == 1, "Auxiliary safeguards");
         }
 
         static void CheckReplacement(byte[] bytes, UnitType type)
         {
-            var target = new UnitType { Id = 1234, Class = 3, Size = 6, Hp = 5, Faction = 1 };
+            var target = new UnitType { Id = 1234, Class = 3, Size = 6, Hp = 5, Faction = 1, Cost = 200 };
             var types = new Dictionary<int, UnitType> { { type.Id, type }, { target.Id, target } };
             var original = new Campaign(bytes).Reserve[0];
             // 7 intact models and one with 1 HP means 15 out of 30 HP.
@@ -86,6 +130,7 @@ namespace Armageddon.Tests
             var edited = save.Edit(new[] { change }, true);
             var result = new Campaign(edited);
             var next = result.Reserve[0];
+            Require(result.Mission.Prestige == save.Mission.Prestige - 200, "Replacement cost");
             Require(next.Strength == 3 && next.Max == 6 && next.Hp == 5, "Incorrect damage conversion");
             Require(next.Id == target.Id && next.CurrentId == target.Id && next.Faction == target.Faction, "Incorrect type");
             Require(next.Xp == 100 && next.Name == unit.Name && next.Number == unit.Number, "Veteran identity lost");
@@ -110,6 +155,7 @@ namespace Armageddon.Tests
             ExpectInvalid(() => save.Edit(new[] { recovery, recovery }, false));
             var recovered = new Campaign(save.Edit(new[] { recovery }, false));
             var restored = recovered.Reserve.Single();
+            Require(recovered.Mission.Prestige == save.Mission.Prestige - type.Cost, "Revival cost");
             Require(recovered.Lost.Count == 0 && restored.Xp == unit.Xp && restored.Name == unit.Name, "Identity changed");
             Require(restored.Strength == type.Size && restored.Hp == type.Hp && restored.Morale == 100, "Revival failed");
             ExpectInvalid(() => recovered.Edit(new[] { recovery }, false));
@@ -153,12 +199,14 @@ namespace Armageddon.Tests
                 long settings = stream.Position;
                 stream.Position = settings + 8;
                 writer.Write(1);
+                writer.Write(15);
                 stream.Position = settings + rulesSize;
                 field("Player");
                 field("Label");
                 field("");
                 field("Objective");
                 long player = stream.Position;
+                writer.Write(1000);
                 stream.Position = player + 13;
                 writer.Write(64);
                 writer.Write(1);

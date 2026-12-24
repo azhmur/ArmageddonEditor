@@ -62,10 +62,56 @@ namespace Armageddon.Tests
                 if (queue.Items.Count != 0)
                     throw new InvalidOperationException("Failed to remove a pending unit.");
 
+                var write = ButtonNamed(window, "Save new copy…");
+                CheckDialog(window, "Turns + prestige…", dialog =>
+                {
+                    var values = Children(dialog).OfType<NumericUpDown>().ToDictionary(c => c.AccessibleName);
+                    var current = values["Current turn"];
+                    var total = values["Final turn"];
+                    var remaining = values["Remaining turns"];
+                    var charge = Children(dialog).OfType<CheckBox>().Single();
+                    if (!charge.Checked || current.Value != save.Turn || total.Value != save.Mission.Total ||
+                        remaining.Value != save.Mission.Remaining || values["Prestige before costs"].Value != save.Mission.Prestige)
+                        throw new InvalidOperationException("Incorrect saved mission values.");
+                    current.Value = 3;
+                    total.Value = 2;
+                    if (ButtonNamed(dialog, "Apply").Enabled)
+                        throw new InvalidOperationException("Invalid turn accepted.");
+                    remaining.Value = 15;
+                    if (total.Value != 17)
+                        throw new InvalidOperationException("Remaining turns failed to update the mission limit.");
+                    values["Prestige before costs"].Value = 0;
+                    ButtonNamed(dialog, "Apply").PerformClick();
+                });
+                if (queue.Items.Count != 1 || !write.Enabled)
+                    throw new InvalidOperationException("Could not save standalone mission edits.");
+                ButtonNamed(window, "+ Add to reserves").PerformClick();
+                if (write.Enabled)
+                    throw new InvalidOperationException("An unaffordable queue could be saved.");
+                ButtonNamed(window, "Remove").PerformClick();
+                if (!write.Enabled)
+                    throw new InvalidOperationException("Removing a unit did not restore the balance.");
+                ButtonNamed(window, "Clear").PerformClick();
+                if (write.Enabled || queue.Items.Count != 0)
+                    throw new InvalidOperationException("Clear did not remove all changes.");
+
                 CheckDialog(window, "Game folder…");
                 CheckDialog(window, "Details");
                 CheckDialog(window, "Roster", roster =>
                 {
+                    CheckDialog(roster, "Roster JSON…", dialog =>
+                    {
+                        var text = Children(dialog).OfType<TextBox>().Single();
+                        if (!text.Text.Contains("\"unit\""))
+                            throw new InvalidOperationException("Roster export missing.");
+                        ButtonNamed(dialog, "Preview changes").PerformClick();
+                        if (ButtonNamed(dialog, "Queue changes").Enabled)
+                            throw new InvalidOperationException("Unchanged roster queued.");
+                        text.Text = "[{\"unit\":-1}]";
+                        ButtonNamed(dialog, "Preview changes").PerformClick();
+                        if (ButtonNamed(dialog, "Queue changes").Enabled)
+                            throw new InvalidOperationException("Invalid roster accepted.");
+                    });
                     var first = save.Reserve.Concat(save.Deployed).FirstOrDefault();
                     if (first != null && Replacement.Supports(first, catalog))
                         CheckDialog(roster, "Replace unit…");
@@ -86,7 +132,8 @@ namespace Armageddon.Tests
                     dialog.DrawToBitmap(preview, new Rectangle(Point.Empty, preview.Size));
                 inspect?.Invoke(dialog);
                 rendered = true;
-                dialog.Close();
+                if (!dialog.IsDisposed && dialog.DialogResult == DialogResult.None)
+                    dialog.Close();
             }));
             ButtonNamed(owner, caption).PerformClick();
             if (!rendered)

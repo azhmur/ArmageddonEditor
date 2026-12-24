@@ -137,10 +137,12 @@ namespace Armageddon
                     "HP each",
                     "Defense",
                     "Initiative",
+                    "vs Light",
                     "Movement",
                     "Spotting",
                     "Melee acc.",
-                    "Ranged acc."
+                    "Ranged acc.",
+                    "vs Heavy"
                 };
                 var numbers = new[]
                 {
@@ -148,19 +150,21 @@ namespace Armageddon
                     t.Hp.ToString(),
                     t.Defense,
                     t.Initiative,
+                    t.Attack.LightText,
                     t.Movement,
                     t.Sight,
                     t.Melee,
-                    t.Ranged
+                    t.Ranged,
+                    t.Attack.HeavyText
                 };
-                for (int k = 0; k < 8; k++)
+                for (int k = 0; k < 10; k++)
                 {
-                    int cx = x + (k % 4) * space / 4, cy = gridY + (k / 4) * cellHeight;
-                    int cw = space / 4;
+                    int cx = x + (k % 5) * space / 5, cy = gridY + (k / 5) * cellHeight;
+                    int cw = space / 5;
                     int labelH = cellHeight * 45 / 100;
                     Fill(g, Field, cx, cy, cw - 3, cellHeight - 3);
-                    Print(g, labels[k], small, Muted, cx + 8, cy + 1, cw - 12, labelH);
-                    Print(g, numbers[k], cellHeight < 43 ? heading : value, k >= 6 ? Green : White, cx + 8, cy + labelH - 1, cw - 12, cellHeight - labelH - 2);
+                    Print(g, labels[k], small, Muted, cx + 4, cy + 1, cw - 7, labelH);
+                    Print(g, numbers[k], cellHeight < 43 ? heading : value, k == 9 ? Color.LightSkyBlue : k == 4 || k >= 7 ? Green : White, cx + 5, cy + labelH - 1, cw - 8, cellHeight - labelH - 2);
                 }
 
                 int traitsY = table - traitH;

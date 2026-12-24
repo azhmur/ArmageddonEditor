@@ -40,11 +40,16 @@ namespace Armageddon
         {
             if (queue.SelectedIndex < 0)
                 return;
+            if (queue.SelectedItem is MissionSettings)
+            {
+                ShowMission();
+                return;
+            }
             var profiles = added.Select(a =>
             {
                 var swap = a.Swap;
                 string state = swap != null
-                    ? "Replacement     /     Strength " + swap.Strength + " of " + a.Type.Size + "     /     Morale " + swap.Source.Morale
+                    ? "Replacement     /     Strength " + swap.Strength + " of " + swap.MaxStrength + "     /     Morale " + swap.Source.Morale
                     : (a.Revival == null ? "Pending" : "Pending revival") + "     /     Full strength     /     Morale 100";
                 return new Profile
                 {
@@ -240,7 +245,9 @@ namespace Armageddon
                     toggle.Text = carrier ? "Back to unit" : "Transport stats";
                     title.Text = carrier ? t.Full : row.Title;
                     context.Text = carrier ? "Transport for " + row.Title : row.Context;
-                    category.Text = t == null ? "UNIT UNAVAILABLE" : UnitType.Factions[t.Faction] + "     /     " + UnitType.Classes[t.Class] + "     /     ID " + t.Id;
+                    category.Text = t == null ? "UNIT UNAVAILABLE" : UnitType.Factions[t.Faction] + "     /     " + UnitType.Classes[t.Class] + "     /     ID " + t.Id +
+                        $"     /     Est. damage   Light {t.Attack.LightText}   Heavy {t.Attack.HeavyText}";
+                    tips.SetToolTip(category, t?.Attack.Description ?? "");
                     var old = picture.Image;
                     picture.Image = null;
                     if (old != null)
@@ -269,7 +276,7 @@ namespace Armageddon
                         t.Melee,
                         t.Ranged,
                         t.MovementType,
-                        t.Cost
+                        t.Cost.ToString()
                     };
                     for (int k = 0; k < numbers.Length; k++)
                         numbers[k].Text = values == null ? "—" : values[k];

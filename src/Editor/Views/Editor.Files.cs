@@ -30,7 +30,7 @@ namespace Armageddon
                     return;
                 GameRoot = dialog.Root;
                 types = dialog.Catalog;
-                added.Clear();
+                ResetChanges();
                 switching = true;
                 query.Clear();
                 factionFilter.SelectedIndex = 0;
@@ -99,7 +99,6 @@ namespace Armageddon
                 source = path;
                 saves.SelectedIndex = paths.IndexOf(path);
                 hints.SetToolTip(saves, path);
-                summary.Text = save.Scenario + "    /    Turn " + save.Turn + "    /    " + save.Player + "    /    " + save.Core + " core, " + save.Reserve.Count + " in reserve";
                 mode.Text = save.ActiveSide != 0 ? "OPPONENT TURN" : save.Reserve.Count > 0 ? "RESERVES PRESENT" : "NO UNDEPLOYED UNITS";
                 mode.ForeColor = save.Reserve.Count > 0 && save.ActiveSide == 0 ? Green : Gold;
                 switching = true;
@@ -112,7 +111,7 @@ namespace Armageddon
                 fit.Checked = false;
                 units.SelectedNode = null;
                 switching = false;
-                added.Clear();
+                ResetChanges();
                 UpdateQueue();
                 Filter();
             }
@@ -125,11 +124,12 @@ namespace Armageddon
 
         void Write()
         {
-            if (save == null || added.Count == 0)
+            if (save == null || !write.Enabled)
                 return;
             int revivals = added.Count(a => a.Revival != null);
             int swaps = added.Count(a => a.Swap != null);
-            string suffix = swaps > 0 ? " - Refit" : revivals == added.Count ? " - Revived" : " - Reinforced";
+            string suffix = pendingMission != null ? $" - Turn {Mission.Current} of {Mission.Total}" :
+                swaps > 0 ? " - Refit" : revivals == added.Count ? " - Revived" : " - Reinforced";
             string parent = Path.GetDirectoryName(source), stem = Path.GetFileNameWithoutExtension(source) + suffix;
             string name = stem + ".whsav";
             for (int n = 2; File.Exists(Path.Combine(parent, name)); n++)
@@ -159,10 +159,12 @@ namespace Armageddon
                 try
                 {
                     int count = added.Count;
-                    save.SaveNew(d.FileName, added, fit.Checked);
-                    added.Clear();
+                    long cost = Mission.Cost(added);
+                    string result = $"Turn {Mission.Current} of {Mission.Total}    /    {Mission.Prestige - cost} prestige    /    Charged {cost} P";
+                    save.SaveNew(d.FileName, added, fit.Checked, Mission);
+                    ResetChanges();
                     RefreshFiles(d.FileName);
-                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\nRevived units   " + revivals + "\nReplaced units   " + swaps + "\nNew units   " + (count - revivals - swaps) + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
+                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\n" + result + "\nRevived units   " + revivals + "\nReplaced units   " + swaps + "\nNew units   " + (count - revivals - swaps) + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
                 }
                 catch (Exception ex)
                 {

@@ -48,11 +48,15 @@ namespace Armageddon
             }
             else
             {
-                const int nameLeft = 40, costWidth = 60, rightMargin = 7;
+                const int nameLeft = 30, costWidth = 54, rightMargin = 4;
                 int costLeft = b.Width - rightMargin - costWidth;
-                var nameBounds = new Rectangle(nameLeft, b.Y, costLeft - nameLeft - 2, b.Height);
+                var nameBounds = new Rectangle(nameLeft, b.Y, costLeft - nameLeft - 104, b.Height);
                 var costBounds = new Rectangle(costLeft, b.Y, costWidth, b.Height);
                 TextRenderer.DrawText(e.Graphics, t.Name, Font, nameBounds, White, flags);
+                TextRenderer.DrawText(e.Graphics, "L " + t.Attack.LightText, warning.Font,
+                    new Rectangle(costLeft - 104, b.Y, 51, b.Height), Green, flags | TextFormatFlags.Right);
+                TextRenderer.DrawText(e.Graphics, "H " + t.Attack.HeavyText, warning.Font,
+                    new Rectangle(costLeft - 52, b.Y, 51, b.Height), Color.LightSkyBlue, flags | TextFormatFlags.Right);
                 TextRenderer.DrawText(e.Graphics, t.Cost + " P", warning.Font, costBounds,
                     sel ? Gold : Muted, flags | TextFormatFlags.Right);
             }
@@ -72,7 +76,7 @@ namespace Armageddon
                     {
                         var leaf = branch.Nodes.Add(t.Name);
                         leaf.Tag = t;
-                        leaf.ToolTipText = LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id;
+                        leaf.ToolTipText = LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id + "\n" + t.Attack.Description;
                         rows.Add(leaf);
                     }
                 }
@@ -125,6 +129,7 @@ namespace Armageddon
         {
             var t = SelectedType;
             card.Display(t, leaves.Count == 0);
+            hints.SetToolTip(card, t?.Attack.Description ?? "");
             transport.Items.Clear();
             transport.Items.Add("None");
             transport.SelectedIndex = 0;

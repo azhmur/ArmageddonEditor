@@ -117,11 +117,14 @@ namespace Armageddon.Core
             Check(ReadString(512).EndsWith(".whloc", StringComparison.OrdinalIgnoreCase));
             int settings = pos;
             Skip(8);
-            Turn = ReadInt();
-            ReadInt();
+            TurnAt = pos;
+            int currentTurn = ReadInt();
+            int totalTurns = ReadInt();
             ActiveSide = ReadInt();
-            Check(Turn >= 0 && Turn < 10000 && ActiveSide >= 0 && ActiveSide < 8);
+            Check(ActiveSide >= 0 && ActiveSide < 8);
             int playerOffset = FindPlayer(settings, out Player);
+            PrestigeAt = playerOffset;
+            Mission = new MissionSettings(currentTurn, totalTurns, ReadIntAt(PrestigeAt));
             limitAt = playerOffset + 17;
             Limit = ReadIntAt(limitAt);
             XpLimit = ReadIntAt(playerOffset + 42);

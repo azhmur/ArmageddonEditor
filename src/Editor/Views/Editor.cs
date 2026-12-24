@@ -17,6 +17,11 @@ namespace Armageddon
         readonly List<Addition> added = new List<Addition>();
         readonly List<string> paths = new List<string>();
         Campaign save;
+        MissionSettings pendingMission;
+        MissionSettings Mission => pendingMission ?? save?.Mission;
+        bool HasPending => pendingMission != null || added.Count != 0;
+        Button editMission;
+        Label prestige;
         string source;
         bool switching;
         ComboBox saves, factionFilter, classFilter, transport;
@@ -116,7 +121,7 @@ namespace Armageddon
 
         bool CanDiscard()
         {
-            return added.Count == 0 || MessageBox.Show(this, "Discard all pending changes?", "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+            return !HasPending || MessageBox.Show(this, "Discard all pending changes?", "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
     }
 }

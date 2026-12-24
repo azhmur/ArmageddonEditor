@@ -7,6 +7,9 @@
 A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon (Classic)**. It supports version 1.10, save format 14.
 
 - Browse the unit catalog by faction and class. Each row shows the base prestige cost. Search by unit name, weapon or ID.
+- Edit the current turn, remaining turns or final turn and adjust the first player's prestige.
+- Preview prestige charges and compare expected damage against Gretchin and a Gargant.
+- Transfer rosters using JSON files or the clipboard, with a preview of replacements and new recruits.
 - Replace a deployed or reserve unit while retaining its position, identity, morale, XP, kills and history.
 - Select a unit to see its stats and weapons on the right. Press F2 for details.
 - Add units to reserves with optional transports and XP.
@@ -49,6 +52,31 @@ Use **Roster → Replace unit…** to preview a new type and queue a change. Rem
 Only the first player's roster is edited. Recovery requires a supported casualty record still present in that save. Replacement, revival and limit changes have been checked on save copies but have not been confirmed in-game. Keep your original files.
 
 See the [quick start guide](docs/QuickStart.txt) for controls, deployment and campaign limitations.
+
+### Turns and prestige
+
+**Turns + prestige** allows mission edits without a roster change. Remaining turns include the current turn. Changing the remaining count adjusts the final turn. Changing the current counter can skip or repeat scenario events. Scripted objectives may still end a mission early.
+
+The first player's new balance is the entered prestige minus all pending charges. Recruits, replacements and revivals cost the full resulting unit price plus newly acquired or restored transports, with no trade-in refund. Retained transports are free. This pricing rule belongs to the editor. A shortfall blocks saving. Disabling charges requires confirmation and expires on Clear or load.
+
+### JSON roster
+
+**Roster → Roster JSON** opens the saved lineup for export, paste, editing or file import. Use **Preview changes** before queueing. For example,
+
+~~~json
+[
+  {"unit":622, "transport":687},
+  {"unit":"Reaver Battle Titan", "xp":100}
+]
+~~~
+
+The unit and transport accept IDs or unambiguous catalog names. The optional name is descriptive. Omit transport to remove it. Existing units keep their XP and history. The XP field applies to recruits. Core rows replace deployed core slots first and reserve slots next. Additional core rows enter reserves. Auxiliary rows use a separate order and require explicit opt-in. Missing rows leave units intact. The preview uses the original save. Applying a new plan prompts before replacing any pending roster changes.
+
+### Attack estimates
+
+Light and heavy show expected HP removed from Gretchin (ID 319) and a Gargant (ID 423) in one full-strength attack. Each target uses the most effective legal range for the attacking type, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
+
+The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It assumes base accuracy on open ground and ignores experience, morale, cover, retaliation, initiative, special effects and scripted modifiers. Use it to compare unit types. Actual battle results vary.
 
 ## Code layout
 

@@ -70,9 +70,14 @@ namespace Armageddon.Core
             return record;
         }
 
-        public byte[] Edit(IList<Addition> additions, bool fit)
+        public byte[] Edit(IList<Addition> additions, bool fit, MissionSettings settings = null)
         {
-            Check(additions.Count > 0 && additions.Count <= 256, "Queue between 1 and 256 changes per copy.");
+            var mission = settings ?? Mission;
+            Check(additions.Count > 0 || mission.ChangesValues(Mission), "No pending changes.");
+            Check(additions.Count <= 256, "Queue at most 256 roster changes per copy.");
+            long cost = mission.Cost(additions);
+            Check(cost >= 0 && cost <= mission.Prestige, "Insufficient prestige for the queued roster changes.");
+            int balance = mission.Prestige - (int)cost;
             var swaps = CollectReplacements(additions);
             additions = additions.Where(a => a.Swap == null).ToList();
             Check(Reserve.Count + additions.Count <= 4096, "Too many units in reserve.");
@@ -86,7 +91,14 @@ namespace Armageddon.Core
             using (var stream = new MemoryStream())
             using (var w = new BinaryWriter(stream))
             {
-                w.Write(data, 0, limitAt);
+                // Only the live snapshot changes. Keep turn income and the
+                // active player's phase intact when changing the balance.
+                w.Write(data, 0, TurnAt);
+                w.Write(mission.Current);
+                w.Write(mission.Total);
+                w.Write(data, TurnAt + 8, PrestigeAt - TurnAt - 8);
+                w.Write(balance);
+                w.Write(data, PrestigeAt + 4, limitAt - PrestigeAt - 4);
                 w.Write(cap);
                 WriteRoster(w, limitAt + 4, reserveCountAt, Deployed, swaps);
                 w.Write(Reserve.Count + additions.Count);
@@ -113,6 +125,11 @@ namespace Armageddon.Core
             }
 
             var read = new Campaign(edited);
+            Check(read.Turn == mission.Current && read.Mission.Total == mission.Total &&
+                read.Mission.Prestige == balance && read.ActiveSide == ActiveSide);
+            Check(SameBytes(read, 0, TurnAt, 0, read.TurnAt));
+            Check(SameBytes(read, TurnAt + 8, PrestigeAt, read.TurnAt + 8, read.PrestigeAt));
+            Check(SameBytes(read, PrestigeAt + 4, limitAt, read.PrestigeAt + 4, read.limitAt));
             ValidateEdit(read, additions, revived, projected, cap, firstSerial);
             ValidateRoster(read, Deployed, read.Deployed, swaps);
             ValidateRoster(read, Reserve, read.Reserve, swaps);

@@ -10,6 +10,11 @@ namespace Armageddon.Core
         public Replacement Swap { get; private set; }
         public bool AddsCoreSlot => Swap == null && (Revival == null || !Revival.Auxiliary);
 
+        // A retained transport is already owned. Recruits and revivals
+        // acquire both the unit and its equipment.
+        public long PrestigeCost => (long)Type.Cost +
+            (Transport != null && Swap?.Source.Transport != Transport.Id ? Transport.Cost : 0);
+
         public static Addition Replace(Replacement swap)
         {
             return new Addition

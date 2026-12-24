@@ -48,15 +48,17 @@ namespace Armageddon
                     "XP",
                     "Max strength",
                     "Transport",
-                    "Status"
+                    "Status",
+                    "Cost"
                 };
                 int[] widths =
                 {
-                    423,
+                    353,
                     66,
                     110,
                     178,
-                    122
+                    116,
+                    76
                 };
                 for (int i = 0; i < headers.Length; i++)
                     list.Columns.Add(headers[i], widths[i]);
@@ -66,7 +68,8 @@ namespace Armageddon
                     var p = profiles[i];
                     string status = queued.Contains(r) ? "Queued" : options[i] == null ? "Unsupported" : r.Auxiliary ? "Auxiliary" : "Core";
                     string carrier = p.Transport == null ? (r.Transport == 0 ? "—" : "#" + r.Transport) : p.Transport.Name;
-                    var row = new ListViewItem(new[] { p.Title, r.Xp.ToString(), r.Max.ToString(), carrier, status });
+                    string cost = options[i] == null ? "—" : Mission.ChargePrestige ? options[i].PrestigeCost + " P" : "Free";
+                    var row = new ListViewItem(new[] { p.Title, r.Xp.ToString(), r.Max.ToString(), carrier, status, cost });
                     row.ForeColor = options[i] != null ? White : queued.Contains(r) ? Green : Muted;
                     list.Items.Add(row);
                 }
@@ -146,8 +149,10 @@ namespace Armageddon
                     }
                     else
                     {
-                        note.Text = "Projected core   " + core + " / " + save.Limit + "      •      " + (core > save.Limit ? (fit.Checked ? "The mission limit will increase to " + core + "." : "Over the limit. You can raise it on the main screen.") : "Selected units will leave the lost list in the saved copy.");
-                        if (core > save.Limit)
+                        long cost = Mission.Cost(list.CheckedIndices.Cast<int>().Select(i => options[i]));
+                        long left = Mission.Prestige - Mission.Cost(added) - cost;
+                        note.Text = $"Projected core   {core} / {save.Limit}     •     Revivals   {cost} P     •     Balance   {left} P";
+                        if (core > save.Limit || left < 0)
                             note.ForeColor = Gold;
                     }
                 };

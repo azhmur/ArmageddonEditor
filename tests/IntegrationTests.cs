@@ -14,6 +14,39 @@ namespace Armageddon.Tests
                 throw new Exception("Assertion failed.");
         }
 
+        static MissionSettings WithFunds(Campaign save) =>
+            new MissionSettings(save.Turn, save.Mission.Total, 10000000);
+
+        static void CheckMissionAndRoster(Campaign save, byte[] original, Dictionary<int, UnitType> types)
+        {
+            int nextTurn = save.Turn == 1 ? 2 : 1;
+            var mission = new MissionSettings(nextTurn, save.Mission.Total + 3, save.Mission.Prestige + 300);
+            var bytes = save.Edit(Array.Empty<Addition>(), false, mission);
+            var result = new Campaign(bytes);
+            Assert(result.Mission.Remaining == mission.Remaining && result.Mission.Prestige == mission.Prestige);
+            Assert(result.ActiveSide == save.ActiveSide && bytes.Length == original.Length);
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                if (i >= save.TurnAt && i < save.TurnAt + 8 || i >= save.PrestigeAt && i < save.PrestigeAt + 4)
+                    continue;
+                Assert(bytes[i] == original[i]);
+            }
+            Assert(result.Edit(Array.Empty<Addition>(), false, save.Mission).SequenceEqual(original));
+            var exported = RosterJson.Export(save, types);
+            Assert(RosterJson.Plan(exported, save, types, true).Changes.Count == 0);
+            Assert(RosterJson.Plan(exported, save, types, false).Changes.Count == 0);
+            var first = save.Deployed.Concat(save.Reserve).FirstOrDefault(r => !r.Auxiliary);
+            if (first == null || first.CurrentId != first.Id)
+                return;
+            var id = first.Id == 170 ? 6 : 170;
+            var plan = RosterJson.Plan("[{\"unit\":" + id + "}]", save, types, false);
+            Assert(plan.Changes.Single().Swap.Source == first);
+            var edited = new Campaign(save.Edit(plan.Changes, false, WithFunds(save)));
+            var changed = edited.Deployed.Concat(edited.Reserve).First(r => !r.Auxiliary);
+            Assert(changed.Id == id && changed.Xp == first.Xp && changed.X == first.X && changed.Y == first.Y);
+            Assert(edited.Mission.Prestige == 10000000 - types[id].Cost);
+        }
+
         static int CheckReplacements(Campaign save, Dictionary<int, UnitType> types, byte[] original)
         {
             var roster = save.Deployed.Concat(save.Reserve).ToList();
@@ -28,8 +61,9 @@ namespace Armageddon.Tests
                     .First();
                 changes.Add(Addition.Replace(new Replacement(old, target, types)));
             }
-            var bytes = save.Edit(changes, false);
+            var bytes = save.Edit(changes, false, WithFunds(save));
             var result = new Campaign(bytes);
+            Assert(result.Mission.Prestige == 10000000 - changes.Sum(c => c.Type.Cost));
             var current = result.Deployed.Concat(result.Reserve).ToList();
             Assert(result.Core == save.Core && result.Limit == save.Limit && current.Count == roster.Count);
             for (int i = 0; i < roster.Count; i++)
@@ -49,7 +83,7 @@ namespace Armageddon.Tests
             var mixed = new List<Addition> { new Addition { Type = types[170] }, changes.Last() };
             if (save.Lost.Count > 0)
                 mixed.Add(Addition.Restore(save.Lost[0], types));
-            var copy = new Campaign(save.Edit(mixed, true));
+            var copy = new Campaign(save.Edit(mixed, true, WithFunds(save)));
             Assert(copy.Reserve.Count == save.Reserve.Count + mixed.Count - 1);
             Assert(copy.Deployed.Concat(copy.Reserve).ElementAt(roster.Count - 1).Id == changes.Last().Type.Id);
             return roster.Count;
@@ -60,8 +94,14 @@ namespace Armageddon.Tests
             if (!Directory.EnumerateFiles(args[1], "*.whsav").Any())
                 throw new InvalidDataException("The sample folder contains no saves.");
             var types = UnitCatalog.Load(args[0]);
+            Assert(types[694].Attack.Heavy == 0 && types[694].Attack.Light == 0);
+            Assert(Math.Abs(types[6].Attack.Light - 16.47) < 0.001 && types[6].Attack.Heavy == 0);
+            Assert(types[170].Attack.Heavy > 0 && types[622].Attack.Light > types[6].Attack.Light);
+            Assert(types.Values.All(t => t.Attack.Light >= 0 && t.Attack.Light <= 50.0001 &&
+                t.Attack.Heavy >= 0 && t.Attack.Heavy <= 18.0001));
+            Console.WriteLine("Reaver vs light {0}, heavy {1}.", types[170].Attack.LightText, types[170].Attack.HeavyText);
             var squad = types[622];
-            Assert(squad.Defense == "73" && squad.MovementType == "Leg heavy" && squad.Melee == "60%" && squad.Cost == "760");
+            Assert(squad.Defense == "73" && squad.MovementType == "Leg heavy" && squad.Melee == "60%" && squad.Cost == 760);
             Assert(squad.Armament.Length == 3 && squad.Armament[0].Shots == "3" && squad.Armament[2].Range == "Melee");
             Assert(types[170].Armament[0].Strength == "90" && types[170].Armament[0].Piercing == "20%");
             Assert(types[687].Movement == "6" && types[694].Armament.Length == 0);
@@ -90,12 +130,14 @@ namespace Armageddon.Tests
                 {
                     byte[] original = File.ReadAllBytes(path);
                     var save = new Campaign(original);
+                    CheckMissionAndRoster(save, original, types);
+                    var funds = WithFunds(save);
                     replaced += CheckReplacements(save, types, original);
                     var recover = save.Lost.Select(r => Addition.Restore(r, types)).ToList();
                     if (recover.Count > 0)
                     {
                         Assert(recover.All(a => a != null));
-                        var restored = save.Edit(recover, false);
+                        var restored = save.Edit(recover, false, funds);
                         var revived = new Campaign(restored);
                         Assert(restored.Length == original.Length && revived.Lost.Count == 0 && revived.Limit == save.Limit);
                         Assert(revived.Core == save.Core + save.Lost.Count(r => !r.Auxiliary));
@@ -115,7 +157,7 @@ namespace Armageddon.Tests
                         }
 
                         var sample = recover[recover.Count / 2];
-                        var mixed = new Campaign(save.Edit(new[] { queue[0], sample, queue[1] }, true));
+                        var mixed = new Campaign(save.Edit(new[] { queue[0], sample, queue[1] }, true, funds));
                         Assert(mixed.Lost.Count == recover.Count - 1 && mixed.Reserve.Count == save.Reserve.Count + 3);
                         Assert(mixed.Reserve[save.Reserve.Count + 1].Name == sample.Revival.Name && mixed.Limit >= mixed.Core);
                         var remaining = mixed.Lost.Select(r => Addition.Restore(r, types)).ToList();
@@ -124,7 +166,7 @@ namespace Armageddon.Tests
                         bool blocked = false;
                         try
                         {
-                            save.Edit(new[] { sample, sample }, false);
+                            save.Edit(new[] { sample, sample }, false, funds);
                         }
                         catch (InvalidDataException)
                         {
@@ -144,12 +186,13 @@ namespace Armageddon.Tests
 
                         Assert(blocked);
                         string folder = Directory.CreateDirectory(Path.Combine(output, "revived")).FullName;
-                        save.SaveNew(Path.Combine(folder, Path.GetFileName(path)), recover, false);
+                        save.SaveNew(Path.Combine(folder, Path.GetFileName(path)), recover, false, funds);
                         revivals += recover.Count;
                         lossSaves++;
                     }
 
-                    var copy = new Campaign(save.Edit(queue, false));
+                    var copy = new Campaign(save.Edit(queue, false, funds));
+                    Assert(copy.Mission.Prestige == funds.Prestige - types[170].Cost - types[622].Cost - types[687].Cost);
                     Assert(copy.Core == save.Core + 2 && copy.Limit == save.Limit);
                     Assert(copy.Reserve.Last().Morale == 100 && copy.Reserve.Last().Name.Contains("__UNIT_TYPE__"));
                     foreach (var r in save.Reserve.Where(x => x.Transport == 0 && x.Xp == 0 && x.Number > 0))
@@ -168,7 +211,7 @@ namespace Armageddon.Tests
                     }
 
                     var many = types.Values.Where(t => t.Class != 13).Take(100).Select(t => new Addition { Type = t }).ToList();
-                    var increased = new Campaign(save.Edit(many, true));
+                    var increased = new Campaign(save.Edit(many, true, funds));
                     Assert(increased.Limit == save.Core + 100);
                     if (!testedAll)
                     {
@@ -182,18 +225,18 @@ namespace Armageddon.Tests
                         for (int index = 0; index < all.Count; index += 100)
                         {
                             var part = all.Skip(index).Take(100).ToList();
-                            Assert(new Campaign(save.Edit(part, true)).Reserve.Count == save.Reserve.Count + part.Count);
+                            Assert(new Campaign(save.Edit(part, true, funds)).Reserve.Count == save.Reserve.Count + part.Count);
                         }
 
                         testedAll = true;
                     }
 
                     string dest = Path.Combine(output, Path.GetFileName(path));
-                    save.SaveNew(dest, queue, false);
+                    save.SaveNew(dest, queue, false, funds);
                     bool refused = false;
                     try
                     {
-                        save.SaveNew(dest, queue, true);
+                        save.SaveNew(dest, queue, true, funds);
                     }
                     catch (IOException)
                     {

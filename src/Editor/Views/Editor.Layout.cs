@@ -16,7 +16,14 @@ namespace Armageddon
             top.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
             MakeLabel(top, "ARMAGEDDON", 0, 0, 240, 36, Gold, 18, true);
             MakeLabel(top, "CAMPAIGN SAVE EDITOR", 2, 35, 216, 20, Muted, 9, true);
-            sourceTitle = MakeLabel(top, "CAMPAIGN SAVE", 247, 2, 370, 20, Muted, 9, true);
+            sourceTitle = MakeLabel(top, "CAMPAIGN SAVE", 247, 2, 133, 20, Muted, 9, true);
+            prestige = MakeLabel(top, "", 382, 1, 275, 21, Gold, 9, true);
+            prestige.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
+            prestige.TextAlign = ContentAlignment.MiddleRight;
+            editMission = MakeButton(top, "Turns + prestige…", 669, 0, 189, 22, ShowMission);
+            editMission.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            editMission.Font = UiFont(9, true);
+            editMission.ForeColor = Gold;
             var folder = MakeButton(top, "Game folder…", 866, 0, 150, 22, ChangeGameFolder);
             folder.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             folder.BackColor = Ink;
@@ -159,23 +166,31 @@ namespace Armageddon
             remove = MakeButton(bottom, "Remove", 345, 6, 96, 29, Remove);
             clear = MakeButton(bottom, "Clear", 449, 6, 73, 29, () =>
             {
-                added.Clear();
+                ResetChanges();
                 UpdateQueue();
             });
             remove.Anchor = clear.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            queue = Put(bottom, new ListBox { BackColor = Ink, ForeColor = White, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 41, IntegralHeight = false, AccessibleName = "Pending reinforcements" }, 14, 41, 508, 82);
+            queue = Put(bottom, new ListBox { BackColor = Ink, ForeColor = White, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 41, IntegralHeight = false, AccessibleName = "Pending changes" }, 14, 41, 508, 82);
             queue.DrawItem += (s, e) =>
             {
                 if (e.Index < 0 || e.Index >= queue.Items.Count)
                     return;
-                var a = (Addition)queue.Items[e.Index];
                 var b = e.Bounds;
                 bool selected = (e.State & DrawItemState.Selected) != 0;
                 using (var fill = new SolidBrush(selected ? Color.FromArgb(53, 78, 81) : Ink))
                     e.Graphics.FillRectangle(fill, b);
                 var flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter;
-                TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 87, 20), White, flags);
-                TextRenderer.DrawText(e.Graphics, a.Xp + " XP", warning.Font, new Rectangle(b.Width - 84, b.Y + 1, 78, 20), Gold, flags | TextFormatFlags.Right);
+                if (queue.Items[e.Index] is MissionSettings settings)
+                {
+                    TextRenderer.DrawText(e.Graphics, settings.ToString(), Font, new Rectangle(5, b.Y + 1, b.Width - 10, 20), White, flags);
+                    var message = settings.ChargePrestige ? "MISSION    /    Double-click to edit" : "MISSION    /    Prestige charges OFF";
+                    TextRenderer.DrawText(e.Graphics, message, warning.Font, new Rectangle(5, b.Y + 21, b.Width - 10, 18), Gold, flags);
+                    return;
+                }
+                var a = (Addition)queue.Items[e.Index];
+                TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 146, 20), White, flags);
+                string cost = Mission.ChargePrestige ? a.PrestigeCost + " P" : "FREE";
+                TextRenderer.DrawText(e.Graphics, a.Xp + " XP   /   " + cost, warning.Font, new Rectangle(b.Width - 141, b.Y + 1, 135, 20), Gold, flags | TextFormatFlags.Right);
                 TextRenderer.DrawText(e.Graphics, (a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ") + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
             };
             queue.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
@@ -185,12 +200,12 @@ namespace Armageddon
                     Remove();
             };
             queue.DoubleClick += (s, e) => ShowPendingStats();
-            hints.SetToolTip(queue, "Double-click a pending unit to view its stats.");
+            hints.SetToolTip(queue, "Double-click to view unit stats or edit mission settings.");
         }
 
         void BuildSaveActions(Panel actions)
         {
-            fit = Put(actions, new CheckBox { Text = "Raise mission limit if needed", Checked = false, FlatStyle = FlatStyle.Standard, Font = UiFont(9) }, 15, 8, 235, 24);
+            fit = Put(actions, new CheckBox { Text = "Raise core limit if needed", Checked = false, FlatStyle = FlatStyle.Standard, Font = UiFont(9) }, 15, 8, 235, 24);
             hints.SetToolTip(fit, "Only raises the current mission’s core limit to fit your new total. Future missions may set a different limit.");
             limit = MakeLabel(actions, "", 246, 8, 205, 24, Green, 9, true);
             limit.TextAlign = ContentAlignment.MiddleRight;

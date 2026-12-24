@@ -23,6 +23,8 @@ namespace Armageddon.Core
                 result[id] = new Weapon
                 {
                     Id = id,
+                    MinRange = int.Parse(f[3]),
+                    MaxRange = int.Parse(f[4]),
                     Name = string.IsNullOrWhiteSpace(f[1]) ? id : f[1].Trim(),
                     Range = f[3] == f[4] ? (f[4] == "0" ? "Melee" : f[4]) : f[3] + "–" + f[4],
                     Accuracy = f[5] + "%",
@@ -60,6 +62,8 @@ namespace Armageddon.Core
                 int id;
                 if (!int.TryParse(f[0], out id))
                     continue;
+                if (!int.TryParse(f[5], out int price) || price < 0)
+                    throw new InvalidDataException("Invalid prestige cost for unit #" + id);
                 int move;
                 string travel = int.TryParse(f[9], out move) && move >= 0 && move < movement.Count ? movement[move] : "#" + f[9];
                 var armament = f.Skip(16).Take(4).Select(w => w.Trim()).Where(w => w.Length > 0).Select(w => weapons.ContainsKey(w) ? weapons[w] : new Weapon { Id = w, Name = w, Traits = "No data" }).ToArray();
@@ -73,7 +77,7 @@ namespace Armageddon.Core
                     Size = int.Parse(f[7]),
                     Hp = int.Parse(f[8]),
                     Traits = f.Length > 20 ? f[20].Trim() : "",
-                    Cost = f[5],
+                    Cost = price,
                     MovementType = travel,
                     Movement = f[10],
                     Sight = f[11],
@@ -94,6 +98,8 @@ namespace Armageddon.Core
 
             if (dict.Count == 0)
                 throw new InvalidDataException("The game unit list is empty.");
+            foreach (var unit in dict.Values)
+                unit.Attack = new AttackEstimate(unit, dict);
             return dict;
         }
     }

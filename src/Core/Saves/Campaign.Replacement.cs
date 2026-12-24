@@ -42,7 +42,7 @@ namespace Armageddon.Core
                 WriteString(writer, swap.Carrier?.Id.ToString() ?? "");
                 writer.Write(data, unit.AfterTransport, unit.StatsAt - unit.AfterTransport);
                 writer.Write(swap.Strength);
-                writer.Write(swap.Target.Size);
+                writer.Write(swap.MaxStrength);
                 writer.Write(swap.Hp);
                 cursor = unit.StatsAt + 12;
             }
@@ -64,7 +64,7 @@ namespace Armageddon.Core
 
                 Check(next.Id == swap.Target.Id && next.CurrentId == swap.CurrentId &&
                     next.Faction == swap.Target.Faction && next.Transport == (swap.Carrier?.Id ?? 0));
-                Check(next.Strength == swap.Strength && next.Max == swap.Target.Size && next.Hp == swap.Hp);
+                Check(next.Strength == swap.Strength && next.Max == swap.MaxStrength && next.Hp == swap.Hp);
                 Check(next.Xp == old.Xp && next.Name == old.Name && next.Number == old.Number);
                 Check(SameBytes(result, old.Start, old.TypeAt, next.Start, next.TypeAt));
                 Check(SameBytes(result, old.AfterTransport, old.StatsAt, next.AfterTransport, next.StatsAt));

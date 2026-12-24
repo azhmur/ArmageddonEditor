@@ -75,7 +75,13 @@ namespace Armageddon
                     view.Items.Add(item);
                 }
 
-                var note = MakeLabel(f, "Select a unit to inspect or replace.", 13, 444, 570, 38, Muted, 9);
+                var note = MakeLabel(f, "Select a unit to inspect or replace.", 13, 444, 413, 38, Muted, 9);
+                var json = MakeButton(f, "Roster JSON…", 450, 445, 142, 35, () =>
+                {
+                    if (ShowRosterJson(f))
+                        f.DialogResult = DialogResult.OK;
+                });
+                json.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
                 note.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
                 Action open = () =>
                 {

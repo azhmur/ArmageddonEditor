@@ -15,7 +15,10 @@ namespace Armageddon.Core
         int pos;
         readonly int reserveCountAt, insertAt, afterLost, limitAt, facing;
         public readonly string Scenario, Player;
-        public readonly int Turn, Limit, XpLimit, ActiveSide;
+        internal readonly int TurnAt, PrestigeAt;
+        public readonly MissionSettings Mission;
+        public int Turn => Mission.Current;
+        public readonly int Limit, XpLimit, ActiveSide;
         public readonly IReadOnlyList<Entry> Deployed, Reserve, Lost;
         public int Core
         {

@@ -86,6 +86,8 @@ namespace Armageddon
                 {
                     var target = tree.SelectedNode?.Tag as UnitType;
                     preview.Display(target, rows.Count == 0);
+                    confirm.Text = (existing < 0 ? "Queue" : "Update") + " replacement" +
+                        (target == null ? "" : Mission.ChargePrestige ? $" • {target.Cost} P" : " • Free");
                     selected = target == null ? null : new Replacement(sourceUnit, target, types);
                     confirm.Enabled = selected != null;
                     note.ForeColor = Muted;

@@ -31,8 +31,15 @@ namespace Armageddon.Core
         }
 
         public Replacement(Entry unit, UnitType target, IDictionary<int, UnitType> types)
+            : this(unit, target, types, null)
         {
-            if (!Supports(unit, types) || !CanChoose(unit, target, types) ||
+        }
+
+        internal Replacement(Entry unit, UnitType target, IDictionary<int, UnitType> types, int? transportId)
+        {
+            bool equipmentOnly = target != null && target.Id == unit.Id &&
+                transportId.HasValue && transportId.Value != unit.Transport;
+            if (!Supports(unit, types) || (!equipmentOnly && !CanChoose(unit, target, types)) ||
                 !types.TryGetValue(target.Id, out var known) || known != target ||
                 target.Size <= 0 || target.Hp <= 0)
                 throw new ArgumentException("Choose a different unit compatible with this roster entry.");
@@ -40,9 +47,14 @@ namespace Armageddon.Core
             Source = unit;
             Original = types[unit.Id];
             Target = target;
-            if (unit.Transport != 0 && types[unit.Transport].CanCarry(target))
-                Carrier = types[unit.Transport];
+            int requested = transportId ?? unit.Transport;
+            if (requested != 0 && types.TryGetValue(requested, out var carrier) && carrier.CanCarry(target))
+                Carrier = carrier;
+            else if (transportId.HasValue && requested != 0)
+                throw new ArgumentException("This transport cannot carry the selected unit.");
             bool mounted = unit.CurrentId != unit.Id;
+            if (mounted && Carrier?.Id != unit.Transport)
+                throw new ArgumentException("Dismount this unit in the game before changing its transport.");
             CurrentId = mounted ? Carrier.Id : target.Id;
 
             // Strength includes the partially damaged model. Convert the total
@@ -50,9 +62,11 @@ namespace Armageddon.Core
             int oldHp = types[unit.CurrentId].Hp;
             int newHp = mounted ? Carrier.Hp : target.Hp;
             decimal remaining = (unit.Strength - 1m) * oldHp + unit.Hp;
-            decimal health = Math.Ceiling(remaining * target.Size * newHp / (unit.Max * (decimal)oldHp));
+            decimal health = Math.Ceiling(remaining * MaxStrength * newHp / (unit.Max * (decimal)oldHp));
             Strength = (int)Math.Ceiling(health / newHp);
             Hp = (int)(health - (Strength - 1m) * newHp);
         }
+
+        public int MaxStrength => Original.Id == Target.Id ? Source.Max : Target.Size;
     }
 }

@@ -13,10 +13,10 @@ namespace Armageddon.Core
             return new Campaign(File.ReadAllBytes(path));
         }
 
-        public void SaveNew(string path, IList<Addition> additions, bool fit)
+        public void SaveNew(string path, IList<Addition> additions, bool fit, MissionSettings settings = null)
         {
             Check(string.Equals(Path.GetExtension(path), ".whsav", StringComparison.OrdinalIgnoreCase), "Choose a .whsav filename.");
-            byte[] edited = Edit(additions, fit);
+            byte[] edited = Edit(additions, fit, settings);
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             bool created = false;
             try
