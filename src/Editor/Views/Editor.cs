@@ -36,6 +36,7 @@ namespace Armageddon
         public Editor(Dictionary<int, UnitType> catalog, string initial)
         {
             types = catalog;
+            Icon = Icon.ExtractAssociatedIcon(typeof(Editor).Assembly.Location);
             Text = "Armageddon  |  Campaign Save Editor";
             Font = UiFont(10);
             BackColor = Ink;

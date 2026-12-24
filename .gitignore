@@ -11,6 +11,10 @@ TestResults/
 *.exe
 *.dll
 *.pdb
+*.cer
+*.pfx
+*.p12
+*.key
 *.zip
 *.7z
 *.tmp

@@ -1,4 +1,8 @@
+<img src="assets/ArmageddonEditor.svg" alt="" width="72" align="right">
+
 # Armageddon Campaign Editor
+
+[Download the latest signed EXE](https://github.com/azhmur/ArmageddonEditor/releases/latest/download/ArmageddonEditor.exe) · [Release notes](https://github.com/azhmur/ArmageddonEditor/releases/latest)
 
 A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon (Classic)**. It supports version 1.10, save format 14.
 
@@ -31,6 +35,10 @@ Steam libraries are detected automatically. For other installations, use **Game 
 ## Deterministic builds and symbols
 
 Both Debug and Release embed a portable PDB and the compiled C# sources in the EXE. Anyone receiving the executable can read the source. The compiler maps the checkout directory to **/_/**. Compare hashes using the same SDK, targeting pack, configuration and source bytes.
+
+## Signing releases
+
+Release signing is separate from the ordinary build. The maintainer runs tools/SignRelease.ps1 after the Release tests, supplying the public certificate file, hardware provider and key container. The script uses SignTool to add the project URL with /du, applies a SHA-256 timestamp and checks the resulting signature. The provider prompts for the PIN locally. Rebuilding replaces the signed copy with an unsigned build.
 
 ## Editing a campaign
 

@@ -1,4 +1,4 @@
-ARMAGEDDON CAMPAIGN EDITOR 1.4
+ARMAGEDDON CAMPAIGN EDITOR 1.4.1
 Warhammer 40,000 Armageddon (Classic) • v1.10 • Windows
 
 Keep the files together and run ArmageddonEditor.exe.

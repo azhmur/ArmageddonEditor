@@ -4,7 +4,9 @@
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyTitle>Armageddon Campaign Editor</AssemblyTitle>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
+    <ApplicationIcon>assets\ArmageddonEditor.ico</ApplicationIcon>
+    <RepositoryUrl>https://github.com/azhmur/ArmageddonEditor</RepositoryUrl>
     <LangVersion>7.3</LangVersion>
     <AutomaticallyUseReferenceAssemblyPackages>false</AutomaticallyUseReferenceAssemblyPackages>
     <EnableDefaultItems>false</EnableDefaultItems>

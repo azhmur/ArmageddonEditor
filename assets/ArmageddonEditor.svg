@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <title>Armageddon Campaign Editor</title>
+  <!-- Bevelled shield -->
+  <path fill="#101923" d="M1 7 L32 0 L63 7 V32 Q63 49 32 64 Q1 49 1 32 Z"/>
+  <path fill="#FFE5A0" d="M2 8 L32 1 L62 8 V32 Q62 48 32 63 Q2 48 2 32 Z"/>
+  <path fill="#D7943C" d="M32 1 L62 8 V32 Q62 48 32 63 Z"/>
+  <path fill="#F0B653" d="M2 30 H32 V63 Q2 48 2 32 Z"/>
+  <path fill="#9B5525" d="M62 30 H32 V63 Q62 48 62 32 Z"/>
+  <path fill="#0B151E" d="M6 11 L32 5 L58 11 V32 Q58 46 32 58 Q6 46 6 32 Z"/>
+  <path fill="#273B49" d="M8 12 L32 7 L56 12 V29 H8 Z"/>
+  <path fill="#1C2C39" d="M32 7 L56 12 V29 H32 Z"/>
+  <!-- Turret, gun and armored hull -->
+  <path fill="#FFE5A0" d="M20 19 V15 H31 V19 Z"/>
+  <path fill="#F4BB58" d="M15 26 L18 18 H35 L40 22 H52 V20 H57 V27 H52 V26 Z"/>
+  <path fill="#FFF0BC" d="M15 26 L18 18 H35 L38 21 H20 L18 26 Z"/>
+  <path fill="#AC6123" d="M37 26 L34 22 H26 L24 26 Z"/>
+  <path fill="#E89B3F" d="M9 34 L13 28 H45 L53 34 Z"/>
+  <path fill="#FFDA84" d="M9 34 L13 28 H45 L47 30 H16 L13 34 Z"/>
+  <path fill="#FACA72" d="M10 36 H52 L46 44 H17 Z"/>
+  <path fill="#15232E" d="M16 38 H47 L44 42 H20 Z"/>
+  <path fill="#FFDE94" d="M21 37 H24 V43 H21 Z M29 37 H32 V43 H29 Z M37 37 H40 V43 H37 Z"/>
+  <!-- Rank chevron -->
+  <path fill="#67E3C6" d="M21 46 H28 L32 48 L36 46 H43 L32 54 Z"/>
+</svg>
