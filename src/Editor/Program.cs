@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 using Armageddon.Core;
 
@@ -8,6 +9,8 @@ namespace Armageddon
 {
     internal static class Program
     {
+        internal static string AppName => typeof(Program).Assembly.GetCustomAttribute<AssemblyProductAttribute>().Product;
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -38,7 +41,7 @@ namespace Armageddon
             }
             catch (Exception e)
             {
-                MessageBox.Show(e.Message, "Armageddon Campaign Editor", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(e.Message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }

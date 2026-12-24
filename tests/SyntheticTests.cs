@@ -136,6 +136,16 @@ namespace Armageddon.Tests
             Require(next.Xp == 100 && next.Name == unit.Name && next.Number == unit.Number, "Veteran identity lost");
             Require(result.Core == 2 && result.Limit == 1 && result.Reserve[1].Id == type.Id, "Roster changed");
             Require(bytes.Skip(unit.StatsAt + 12).SequenceEqual(edited.Skip(next.StatsAt + 12)), "History changed");
+            var xpChange = Addition.EditXp(unit, types, 0);
+            Require(xpChange.PrestigeCost == 0 && !xpChange.AddsCoreSlot, "XP edit was charged");
+            var reset = new Campaign(save.Edit(new[] { xpChange }, true));
+            Require(reset.Reserve[0].Xp == 0 && reset.Limit == save.Limit && reset.Mission.Prestige == save.Mission.Prestige, "XP reset failed");
+            var trained = new Campaign(save.Edit(new[] { Addition.Replace(change.Swap, save.XpLimit) }, false));
+            Require(trained.Reserve[0].Id == target.Id && trained.Reserve[0].Xp == save.XpLimit &&
+                trained.Mission.Prestige == result.Mission.Prestige, "Combined XP and replacement failed");
+            ExpectInvalid(() => save.Edit(new[] { Addition.EditXp(unit, types, -1) }, false));
+            ExpectInvalid(() => save.Edit(new[] { Addition.EditXp(unit, types, save.XpLimit + 1) }, false));
+            ExpectInvalid(() => save.Edit(new[] { xpChange, change }, false));
             ExpectInvalid(() => save.Edit(new[] { change, change }, false));
             ExpectInvalid(() => result.Edit(new[] { change }, false));
         }

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
-  <title>Armageddon Campaign Editor</title>
+  <title>Warhammer 40k Armageddon Save Game Editor</title>
   <!-- Bevelled shield -->
   <path fill="#101923" d="M1 7 L32 0 L63 7 V32 Q63 49 32 64 Q1 49 1 32 Z"/>
   <path fill="#FFE5A0" d="M2 8 L32 1 L62 8 V32 Q62 48 32 63 Q2 48 2 32 Z"/>

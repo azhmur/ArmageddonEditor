@@ -53,37 +53,51 @@ namespace Armageddon
                 var nameBounds = new Rectangle(nameLeft, b.Y, costLeft - nameLeft - 104, b.Height);
                 var costBounds = new Rectangle(costLeft, b.Y, costWidth, b.Height);
                 TextRenderer.DrawText(e.Graphics, t.Name, Font, nameBounds, White, flags);
-                TextRenderer.DrawText(e.Graphics, "L " + t.Attack.LightText, warning.Font,
+                var estimate = t.Attack.AtXp(tree.Tag is int previewXp ? previewXp : 0);
+                TextRenderer.DrawText(e.Graphics, "L " + estimate.LightText, warning.Font,
                     new Rectangle(costLeft - 104, b.Y, 51, b.Height), Green, flags | TextFormatFlags.Right);
-                TextRenderer.DrawText(e.Graphics, "H " + t.Attack.HeavyText, warning.Font,
+                TextRenderer.DrawText(e.Graphics, "H " + estimate.HeavyText, warning.Font,
                     new Rectangle(costLeft - 52, b.Y, 51, b.Height), Color.LightSkyBlue, flags | TextFormatFlags.Right);
                 TextRenderer.DrawText(e.Graphics, t.Cost + " P", warning.Font, costBounds,
                     sel ? Gold : Muted, flags | TextFormatFlags.Right);
             }
         }
 
-        void ReloadHeavyTargets()
+        void ReloadTargets()
         {
-            heavyTarget.Items.Clear();
-            heavyTarget.Items.AddRange(AttackEstimate.HeavyTargets(types).ToArray());
-            heavyTarget.SelectedItem = types.Values.FirstOrDefault()?.Attack.HeavyTarget;
-            heavyTarget.Enabled = heavyTarget.Items.Count > 0;
+            var current = types.Values.FirstOrDefault()?.Attack;
+            PopulateTargets(lightTarget, AttackEstimate.LightTargets(types), current?.LightTarget);
+            PopulateTargets(heavyTarget, AttackEstimate.HeavyTargets(types), current?.HeavyTarget);
         }
 
-        static string UnitHint(UnitType t) =>
-            LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id + "\n" + t.Attack.Description;
-
-        void ChangeHeavyTarget()
+        static void PopulateTargets(ComboBox box, IEnumerable<UnitType> choices, UnitType selected)
         {
-            if (switching || !(heavyTarget.SelectedItem is UnitType target))
+            box.Items.Clear();
+            box.Items.AddRange(choices.ToArray());
+            box.SelectedItem = selected;
+            box.Enabled = box.Items.Count > 0;
+        }
+
+        static string UnitHint(UnitType t, int previewXp) =>
+            LabelFor(t) + "   /   " + t.Cost + " prestige   /   #" + t.Id + "\n" + t.Attack.AtXp(previewXp).Description;
+
+        void ChangeTargets()
+        {
+            if (switching)
                 return;
-            UnitCatalog.SetHeavyTarget(types, target);
+            UnitCatalog.SetTargets(types, lightTarget.SelectedItem as UnitType, heavyTarget.SelectedItem as UnitType);
+            RefreshEstimates();
+        }
+
+        void RefreshEstimates()
+        {
+            int previewXp = (int)xp.Value;
+            units.Tag = previewXp;
             // Keep the current tree expansion, transport, XP and pending edits intact.
             foreach (var leaf in leaves)
-                leaf.ToolTipText = UnitHint((UnitType)leaf.Tag);
+                leaf.ToolTipText = UnitHint((UnitType)leaf.Tag, previewXp);
             units.Invalidate();
-            card.Display(SelectedType, leaves.Count == 0);
-            hints.SetToolTip(card, SelectedType?.Attack.Description ?? "");
+            DisplayCard(SelectedType);
         }
 
         static void PopulateCatalog(TreeView tree, List<TreeNode> rows, IEnumerable<UnitType> matches, int preferred)
@@ -100,7 +114,7 @@ namespace Armageddon
                     {
                         var leaf = branch.Nodes.Add(t.Name);
                         leaf.Tag = t;
-                        leaf.ToolTipText = UnitHint(t);
+                        leaf.ToolTipText = UnitHint(t, tree.Tag is int previewXp ? previewXp : 0);
                         rows.Add(leaf);
                     }
                 }
@@ -149,11 +163,16 @@ namespace Armageddon
             PreviewUnit();
         }
 
+        void DisplayCard(UnitType t)
+        {
+            card.Display(t, leaves.Count == 0, (int)xp.Value);
+            hints.SetToolTip(card, t?.Attack.AtXp((int)xp.Value).Description ?? "");
+        }
+
         void PreviewUnit()
         {
             var t = SelectedType;
-            card.Display(t, leaves.Count == 0);
-            hints.SetToolTip(card, t?.Attack.Description ?? "");
+            DisplayCard(t);
             transport.Items.Clear();
             transport.Items.Add("None");
             transport.SelectedIndex = 0;

@@ -11,7 +11,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $app = Join-Path $root 'artifacts\ArmageddonEditor\ArmageddonEditor.exe'
 $tested = Join-Path $root 'tests\bin\Release\net48\ArmageddonEditor.exe'
 $url = 'https://github.com/azhmur/ArmageddonEditor'
-$version = (Get-Item -LiteralPath $app).VersionInfo.ProductVersion
+$info = (Get-Item -LiteralPath $app).VersionInfo
 $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new(
     (Resolve-Path -LiteralPath $CertificateFile).Path
 )
@@ -21,7 +21,7 @@ if ((Get-FileHash -LiteralPath $app).Hash -ne (Get-FileHash -LiteralPath $tested
 }
 
 # The smart-card provider handles its own PIN prompt.
-& $SignTool sign /fd SHA256 /f $CertificateFile /csp $Provider /kc $KeyContainer /d "Armageddon Campaign Editor $version" /du $url $app
+& $SignTool sign /fd SHA256 /f $CertificateFile /csp $Provider /kc $KeyContainer /d "$($info.ProductName) $($info.ProductVersion)" /du $url $app
 if ($LASTEXITCODE) { throw 'SignTool signing failed.' }
 & $SignTool timestamp /tr http://time.certum.pl /td SHA256 $app
 if ($LASTEXITCODE) { throw 'Timestamp failed. Do not publish this file.' }

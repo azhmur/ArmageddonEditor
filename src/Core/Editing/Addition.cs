@@ -12,17 +12,20 @@ namespace Armageddon.Core
 
         // A retained transport is already owned. Recruits and revivals
         // acquire both the unit and its equipment.
-        public long PrestigeCost => (long)Type.Cost +
+        public long PrestigeCost => Swap?.XpOnly == true ? 0 : (long)Type.Cost +
             (Transport != null && Swap?.Source.Transport != Transport.Id ? Transport.Cost : 0);
 
-        public static Addition Replace(Replacement swap)
+        public static Addition EditXp(Entry unit, IDictionary<int, UnitType> types, int xp) =>
+            Replace(new Replacement(unit, types), xp);
+
+        public static Addition Replace(Replacement swap, int? xp = null)
         {
             return new Addition
             {
                 Swap = swap,
                 Type = swap.Target,
                 Transport = swap.Carrier,
-                Xp = swap.Source.Xp
+                Xp = xp ?? swap.Source.Xp
             };
         }
 
@@ -30,6 +33,8 @@ namespace Armageddon.Core
         {
             get
             {
+                if (Swap?.XpOnly == true)
+                    return Swap.Source.DisplayName(Type.Name);
                 if (Swap != null)
                     return Swap.Source.DisplayName(Swap.Original.Name) + " → " + Type.Name;
                 return Revival == null ? Type.Name : Revival.DisplayName(Type.Name);

@@ -3,7 +3,8 @@
     <TargetFramework>net48</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyTitle>Armageddon Campaign Editor</AssemblyTitle>
+    <AssemblyTitle>Warhammer 40k Armageddon Save Game Editor</AssemblyTitle>
+    <Product>$(AssemblyTitle)</Product>
     <Version>1.5.0-preview.2</Version>
     <ApplicationIcon>assets\ArmageddonEditor.ico</ApplicationIcon>
     <RepositoryUrl>https://github.com/azhmur/ArmageddonEditor</RepositoryUrl>

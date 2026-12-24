@@ -13,6 +13,20 @@ namespace Armageddon.Core
         public int CurrentId { get; }
         public int Strength { get; }
         public int Hp { get; }
+        public bool XpOnly { get; }
+
+        internal Replacement(Entry unit, IDictionary<int, UnitType> types)
+        {
+            if (!Supports(unit, types))
+                throw new ArgumentException("Unsupported roster unit.");
+            XpOnly = true;
+            Source = unit;
+            Original = Target = types[unit.Id];
+            Carrier = unit.Transport == 0 ? null : types[unit.Transport];
+            CurrentId = unit.CurrentId;
+            Strength = unit.Strength;
+            Hp = unit.Hp;
+        }
 
         public static bool Supports(Entry unit, IDictionary<int, UnitType> types)
         {

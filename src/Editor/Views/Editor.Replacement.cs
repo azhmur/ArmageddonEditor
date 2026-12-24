@@ -12,6 +12,7 @@ namespace Armageddon
         bool ChooseReplacement(Form owner, Entry sourceUnit)
         {
             int existing = added.FindIndex(a => a.Swap?.Source == sourceUnit);
+            int veteranXp = existing >= 0 ? added[existing].Xp : sourceUnit.Xp;
             var original = types[sourceUnit.Id];
             bool mounted = sourceUnit.CurrentId != sourceUnit.Id;
             var choices = types.Values.Where(t => Replacement.CanChoose(sourceUnit, t, types)).ToList();
@@ -34,7 +35,7 @@ namespace Armageddon
                 MakeLabel(dialog, sourceUnit.DisplayName(original.Full), 159, 8, 793, 30, White, 12, true);
                 string location = sourceUnit.X < 0 ? "Reserve" : "Deployed";
                 string equipment = sourceUnit.Transport == 0 ? "No transport" : types[sourceUnit.Transport].Name;
-                MakeLabel(dialog, $"{location}    /    {sourceUnit.Xp} XP    /    Strength {sourceUnit.Strength} of {sourceUnit.Max}    /    Morale {sourceUnit.Morale}    /    {equipment}",
+                MakeLabel(dialog, $"{location}    /    {veteranXp} XP    /    Strength {sourceUnit.Strength} of {sourceUnit.Max}    /    Morale {sourceUnit.Morale}    /    {equipment}",
                     159, 38, 796, 24, Muted);
 
                 MakeLabel(dialog, "Search", 16, 77, 65, 26, Muted);
@@ -50,6 +51,7 @@ namespace Armageddon
                     HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll,
                     ItemHeight = 27, Indent = 14, AccessibleName = "Replacement units"
                 }, 16, 115, 336, 322);
+                tree.Tag = veteranXp;
                 tree.DrawNode += DrawType;
                 tree.NodeMouseClick += (s, e) =>
                 {
@@ -70,7 +72,7 @@ namespace Armageddon
                     {
                         if (selected == null)
                             return;
-                        var change = Addition.Replace(selected);
+                        var change = Addition.Replace(selected, veteranXp);
                         if (existing < 0)
                             added.Add(change);
                         else
@@ -85,7 +87,7 @@ namespace Armageddon
                 Action refresh = () =>
                 {
                     var target = tree.SelectedNode?.Tag as UnitType;
-                    preview.Display(target, rows.Count == 0);
+                    preview.Display(target, rows.Count == 0, veteranXp);
                     confirm.Text = (existing < 0 ? "Queue" : "Update") + " replacement" +
                         (target == null ? "" : Mission.ChargePrestige ? $" • {target.Cost} P" : " • Free");
                     selected = target == null ? null : new Replacement(sourceUnit, target, types);
@@ -98,7 +100,7 @@ namespace Armageddon
                         return;
                     }
                     string carrier = selected.Carrier?.Name ?? "No transport";
-                    status.Text = $"New strength   {selected.Strength} / {target.Size}      •      HP   {selected.Hp}      •      {sourceUnit.Xp} XP      •      {carrier}";
+                    status.Text = $"New strength   {selected.Strength} / {target.Size}      •      HP   {selected.Hp}      •      {veteranXp} XP      •      {carrier}";
                     if (selected.Carrier == null && sourceUnit.Transport != 0)
                     {
                         note.Text = equipment + " is incompatible and will be removed.";
@@ -142,7 +144,7 @@ namespace Armageddon
                     if (selected != null)
                         ShowStats(dialog, new List<Profile> { new Profile
                         {
-                            Type = selected.Target, Title = selected.Target.Full, Transport = selected.Carrier,
+                            Type = selected.Target, Title = selected.Target.Full, Transport = selected.Carrier, Xp = veteranXp,
                             Context = "Replacement     /     " + status.Text
                         } }, 0);
                 };

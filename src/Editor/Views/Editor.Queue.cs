@@ -95,11 +95,13 @@ namespace Armageddon
                 notices.Add("Prestige charges are OFF for this save.");
             if (incoming && n > cap)
                 notices.Add("Over the core limit. Enable the option above to raise it.");
-            if (added.Any(a => a.Type.Special || a.Type.Faction != save.MainFaction))
+            if (added.Any(a => a.Swap?.XpOnly != true && (a.Type.Special || a.Type.Faction != save.MainFaction)))
                 notices.Add("Special or other-faction units may face mission restrictions.");
             if (incoming && (save.Reserve.Count == 0 || save.ActiveSide != 0))
                 notices.Add("Deployment may have to wait until a later turn or mission.");
-            if (added.Any(a => a.Swap != null))
+            if (added.Any(a => a.Swap != null && a.Xp != a.Swap.Source.Xp))
+                notices.Add("XP edits are free and preserve unit history.");
+            else if (added.Any(a => a.Swap != null))
                 notices.Add("Replacements keep their position, XP and history.");
             if (notices.Count == 0)
                 notices.Add(added.Count > 0 ? $"Roster cost   {cost} P. Balance after saving   {balance} P." :

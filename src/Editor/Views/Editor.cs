@@ -24,7 +24,7 @@ namespace Armageddon
         Label prestige;
         string source;
         bool switching;
-        ComboBox saves, factionFilter, classFilter, heavyTarget, transport;
+        ComboBox saves, factionFilter, classFilter, lightTarget, heavyTarget, transport;
         TextBox query;
         Label summary, mode, total, pending, limit, warning, sourceTitle;
         Button add, write, remove, clear, viewStats, lostUnits, collapse;
@@ -42,7 +42,7 @@ namespace Armageddon
         {
             types = catalog;
             Icon = Icon.ExtractAssociatedIcon(typeof(Editor).Assembly.Location);
-            Text = "Armageddon  |  Campaign Save Editor";
+            Text = Program.AppName;
             Font = UiFont(10);
             BackColor = Ink;
             ForeColor = White;

@@ -106,7 +106,7 @@ namespace Armageddon.Tests
             var light = types[43].Attack.Light;
             foreach (var target in AttackEstimate.HeavyTargets(types))
             {
-                UnitCatalog.SetHeavyTarget(types, target);
+                UnitCatalog.SetTargets(types, types[319], target);
                 Assert(types[43].Attack.Light == light);
                 Assert(types.Values.All(t => t.Attack.Light >= 0 && t.Attack.Light <= 50.0001 &&
                     t.Attack.HeavyTarget == target && t.Attack.Heavy >= 0 &&
@@ -114,7 +114,19 @@ namespace Armageddon.Tests
                 if (target.Id == 423)
                     Assert(Math.Abs(types[43].Attack.Heavy - 0.99) < 0.00001);
             }
-            UnitCatalog.SetHeavyTarget(types, types[388]);
+            foreach (var target in AttackEstimate.LightTargets(types))
+            {
+                UnitCatalog.SetTargets(types, target, types[388]);
+                Assert(types.Values.All(t => t.Attack.LightTarget == target &&
+                    t.Attack.Light >= 0 && t.Attack.Light <= target.Size * target.Hp + 0.0001));
+                Assert(Math.Abs(types[43].Attack.Heavy - 3.87) < 0.00001);
+            }
+            UnitCatalog.SetTargets(types, types[319], types[388]);
+            var trained = types[43].Attack.AtXp(200);
+            Assert(trained.Bonus.Rank == 2 && trained.Bonus.Attack == 2 && trained.Bonus.Defense == 2 &&
+                trained.Bonus.Accuracy == 10 && trained.Bonus.Initiative == 2);
+            Assert(types[43].Attack.AtXp(99) == types[43].Attack && types[43].Attack.AtXp(299) == trained);
+            Assert(Math.Abs(trained.Heavy - 4.86) < 0.00001);
             Console.WriteLine("Reaver vs light {0}, heavy {1}.", types[170].Attack.LightText, types[170].Attack.HeavyText);
             var squad = types[622];
             Assert(squad.Defense == "73" && squad.MovementType == "Leg heavy" && squad.Melee == "60%" && squad.Cost == 760);
@@ -147,6 +159,15 @@ namespace Armageddon.Tests
                     byte[] original = File.ReadAllBytes(path);
                     var save = new Campaign(original);
                     CheckMissionAndRoster(save, original, types);
+                    var veterans = save.Deployed.Concat(save.Reserve).ToList();
+                    if (veterans.Count != 0)
+                    {
+                        var edits = veterans.Select(v => Addition.EditXp(v, types, v.Xp == 0 ? save.XpLimit : 0)).ToArray();
+                        var expected = (byte[])original.Clone();
+                        foreach (var edit in edits)
+                            Buffer.BlockCopy(BitConverter.GetBytes(edit.Xp), 0, expected, edit.Swap.Source.XpAt, 4);
+                        Assert(save.Edit(edits, false).SequenceEqual(expected));
+                    }
                     var funds = WithFunds(save);
                     replaced += CheckReplacements(save, types, original);
                     var recover = save.Lost.Select(r => Addition.Restore(r, types)).ToList();

@@ -75,6 +75,19 @@ namespace Armageddon.Tests
                         throw new InvalidOperationException("Selected target missing from stats.");
                 });
                 heavy.SelectedItem = catalog[388];
+                var light = Children(window).OfType<ComboBox>().Single(c => c.AccessibleName == "Light damage target");
+                if (light.SelectedItem != catalog[319])
+                    throw new InvalidOperationException("Wrong default light target.");
+                light.SelectedItem = catalog[309];
+                if (!card.AccessibleDescription.Contains("Shoota Boyz") || !mordian.ToolTipText.Contains("Skullhamma") ||
+                    tree.SelectedNode != selected || queue.Items[0] != pending)
+                    throw new InvalidOperationException("Light target update affected the queue or heavy target.");
+                light.SelectedItem = catalog[319];
+                var recruitXp = Children(window).OfType<NumericUpDown>().Single(c => c.AccessibleName == "XP each");
+                recruitXp.Value = 200;
+                if (!mordian.ToolTipText.Contains("Skullhamma Battlefortress (DEF 90) 4.9"))
+                    throw new InvalidOperationException("XP preview did not update.");
+                recruitXp.Value = 0;
                 ButtonNamed(window, "Remove").PerformClick();
                 if (queue.Items.Count != 0)
                     throw new InvalidOperationException("Failed to remove a pending unit.");
@@ -131,8 +144,21 @@ namespace Armageddon.Tests
                     });
                     var first = save.Reserve.Concat(save.Deployed).FirstOrDefault();
                     if (first != null && Replacement.Supports(first, catalog))
+                    {
+                        CheckDialog(roster, "Edit XP…", dialog =>
+                        {
+                            var value = Children(dialog).OfType<NumericUpDown>().Single();
+                            if (value.Value != first.Xp)
+                                throw new InvalidOperationException("XP was not loaded.");
+                            value.Value = first.Xp == 200 ? 300 : 200;
+                            ButtonNamed(dialog, "Queue XP").PerformClick();
+                        });
+                        if (queue.Items.Count != 1 || !write.Enabled || ((Addition)queue.Items[0]).PrestigeCost != 0)
+                            throw new InvalidOperationException("XP queue failed.");
                         CheckDialog(roster, "Replace unit…");
+                    }
                 });
+                ButtonNamed(window, "Clear").PerformClick();
             }
         }
 

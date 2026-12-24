@@ -58,10 +58,10 @@ namespace Armageddon
                 int[] widths =
                 {
                     115,
-                    399,
+                    349,
                     82,
                     70,
-                    60,
+                    110,
                     184
                 };
                 for (int i = 0; i < widths.Length; i++)
@@ -75,7 +75,13 @@ namespace Armageddon
                     view.Items.Add(item);
                 }
 
-                var note = MakeLabel(f, "Select a unit to inspect or replace.", 13, 444, 413, 38, Muted, 9);
+                var note = MakeLabel(f, "Select a unit to inspect or edit.", 13, 444, 313, 38, Muted, 9);
+                var editXp = MakeButton(f, "Edit XP…", 338, 445, 102, 35, () =>
+                {
+                    if (view.SelectedIndices.Count == 1)
+                        EditExperience(f, roster[view.SelectedIndices[0]]);
+                });
+                editXp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
                 var json = MakeButton(f, "Roster JSON…", 450, 445, 142, 35, () =>
                 {
                     if (ShowRosterJson(f))
@@ -107,10 +113,11 @@ namespace Armageddon
                 Action refresh = () =>
                 {
                     inspect.Enabled = view.SelectedIndices.Count == 1;
+                    editXp.Enabled = false;
                     replace.Enabled = false;
                     if (!inspect.Enabled)
                     {
-                        note.Text = "Select a unit to inspect or replace.";
+                        note.Text = "Select a unit to inspect or edit.";
                         return;
                     }
                     var unit = roster[view.SelectedIndices[0]];
@@ -121,14 +128,26 @@ namespace Armageddon
                         note.Text = "This unit has an unsupported type or health record.";
                     else
                     {
-                        replace.Enabled = true;
-                        replace.Text = pendingSwap == null ? "Replace unit…" : "Edit replacement…";
-                        note.Text = pendingSwap == null ? "Replacements keep the unit’s XP, history and position."
+                        editXp.Enabled = replace.Enabled = true;
+                        replace.Text = pendingSwap?.Swap.XpOnly != false ? "Replace unit…" : "Edit replacement…";
+                        note.Text = pendingSwap?.Swap.XpOnly != false ? "XP edits are free. History and position are preserved."
                             : "Queued replacement   /   " + pendingSwap.Type.Full;
                     }
                 };
+                Action showXp = () =>
+                {
+                    for (int i = 0; i < roster.Count; i++)
+                    {
+                        var unit = roster[i];
+                        var pending = added.FirstOrDefault(a => a.Swap?.Source == unit);
+                        view.Items[i].SubItems[4].Text = pending == null || pending.Xp == unit.Xp
+                            ? unit.Xp.ToString() : $"{unit.Xp} → {pending.Xp}";
+                    }
+                    refresh();
+                };
+                editXp.Click += (s, e) => showXp();
                 view.SelectedIndexChanged += (s, e) => refresh();
-                f.Shown += (s, e) => refresh();
+                f.Shown += (s, e) => showXp();
                 view.ItemActivate += (s, e) => open();
                 if (view.Items.Count > 0)
                 {

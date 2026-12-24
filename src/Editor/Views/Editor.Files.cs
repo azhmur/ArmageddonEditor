@@ -35,7 +35,7 @@ namespace Armageddon
                 query.Clear();
                 factionFilter.SelectedIndex = 0;
                 ReloadClasses();
-                ReloadHeavyTargets();
+                ReloadTargets();
                 units.SelectedNode = null;
                 switching = false;
                 UpdateQueue();
@@ -128,9 +128,10 @@ namespace Armageddon
             if (save == null || !write.Enabled)
                 return;
             int revivals = added.Count(a => a.Revival != null);
-            int swaps = added.Count(a => a.Swap != null);
+            int swaps = added.Count(a => a.Swap?.XpOnly == false);
+            int xpEdits = added.Count(a => a.Swap != null && a.Xp != a.Swap.Source.Xp);
             string suffix = pendingMission != null ? $" - Turn {Mission.Current} of {Mission.Total}" :
-                swaps > 0 ? " - Refit" : revivals == added.Count ? " - Revived" : " - Reinforced";
+                swaps > 0 ? " - Refit" : xpEdits == added.Count ? " - XP" : revivals == added.Count ? " - Revived" : " - Reinforced";
             string parent = Path.GetDirectoryName(source), stem = Path.GetFileNameWithoutExtension(source) + suffix;
             string name = stem + ".whsav";
             for (int n = 2; File.Exists(Path.Combine(parent, name)); n++)
@@ -159,13 +160,13 @@ namespace Armageddon
 
                 try
                 {
-                    int count = added.Count;
+                    int recruits = added.Count(a => a.Swap == null && a.Revival == null);
                     long cost = Mission.Cost(added);
                     string result = $"Turn {Mission.Current} of {Mission.Total}    /    {Mission.Prestige - cost} prestige    /    Charged {cost} P";
                     save.SaveNew(d.FileName, added, fit.Checked, Mission);
                     ResetChanges();
                     RefreshFiles(d.FileName);
-                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\n" + result + "\nRevived units   " + revivals + "\nReplaced units   " + swaps + "\nNew units   " + (count - revivals - swaps) + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
+                    Info("Created " + Path.GetFileName(d.FileName) + ".\n\n" + result + "\nRevived units   " + revivals + "\nReplaced units   " + swaps + "\nNew units   " + recruits + "\nXP edits   " + xpEdits + "\n\nUse Load Game to open that copy. The editor has switched to the new file.");
                 }
                 catch (Exception ex)
                 {

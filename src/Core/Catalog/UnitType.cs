@@ -35,6 +35,7 @@ namespace Armageddon.Core
         public string MovementType, Movement, Sight, Initiative, Melee, Ranged, Defense;
         public Weapon[] Armament;
         public AttackEstimate Attack;
+        internal int[] XpRates = Experience.Stock;
         public override string ToString()
         {
             return Name;

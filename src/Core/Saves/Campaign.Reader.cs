@@ -84,6 +84,7 @@ namespace Armageddon.Core
                 Skip(8);
                 r.Morale = ReadInt();
                 Skip(8);
+                r.XpAt = pos;
                 r.Xp = ReadInt();
                 Skip(130); // Remaining action state, combat statistics and per-class kills.
                 int history = ReadInt();

@@ -43,6 +43,7 @@ namespace Armageddon.Core
         public static Dictionary<int, UnitType> Load(string root)
         {
             var dict = new Dictionary<int, UnitType>();
+            var rates = Experience.Read(Path.Combine(root, "data", "exp.whdat"));
             var weapons = ReadWeapons(Path.Combine(root, "data", "weapons.whdat"));
             string moves = Path.Combine(root, "data", "movement.whdat");
             var movement = new List<string>();
@@ -93,20 +94,21 @@ namespace Armageddon.Core
                 if (Regex.IsMatch(f[3], @"^[\w -]+$"))
                     t.Image = Path.Combine(root, "UI", "big_unit_images", f[3] + ".png");
                 t.Search = (id + " " + t.Name + " " + t.Full + " " + UnitType.Factions[t.Faction] + " " + UnitType.Classes[t.Class] + " " + t.Weapons + " " + t.Traits + " " + string.Join(" ", armament.Select(w => w.Name))).ToLowerInvariant();
+                if (t.Class <= rates.Count)
+                    t.XpRates = rates[t.Class - 1];
                 dict.Add(id, t);
             }
 
             if (dict.Count == 0)
                 throw new InvalidDataException("The game unit list is empty.");
-            if (!dict.TryGetValue(AttackEstimate.DefaultHeavyId, out var heavy))
-                heavy = AttackEstimate.HeavyTargets(dict).FirstOrDefault();
-            SetHeavyTarget(dict, heavy);
+            var light = AttackEstimate.LightTargets(dict).OrderByDescending(t => t.Id == AttackEstimate.DefaultLightId).FirstOrDefault();
+            var heavy = AttackEstimate.HeavyTargets(dict).OrderByDescending(t => t.Id == AttackEstimate.DefaultHeavyId).FirstOrDefault();
+            SetTargets(dict, light, heavy);
             return dict;
         }
 
-        public static void SetHeavyTarget(IDictionary<int, UnitType> types, UnitType heavy)
+        public static void SetTargets(IDictionary<int, UnitType> types, UnitType light, UnitType heavy)
         {
-            types.TryGetValue(319, out var light);
             foreach (var unit in types.Values)
                 unit.Attack = new AttackEstimate(unit, light, heavy);
         }

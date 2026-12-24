@@ -1,4 +1,5 @@
-ARMAGEDDON CAMPAIGN EDITOR 1.5.0 PREVIEW 2
+Warhammer 40k Armageddon Save Game Editor
+1.5.0 Preview 2
 Warhammer 40,000 Armageddon (Classic) • v1.10 • Windows
 
 Keep the files together and run ArmageddonEditor.exe.
@@ -52,6 +53,20 @@ Rows with "aux":true use separate auxiliary slots and are skipped unless
 Apply auxiliary rows is checked. Check terrain and scripted objectives
 before replacing deployed units.
 
+EDIT UNIT XP
+
+Open Roster, select a deployed or reserve unit and choose Edit XP.
+Enter a value up to the mission limit. Check the live preview and choose
+Queue XP. Repeat for other units, then close Roster and Save new copy.
+XP edits are free. Combining one with a replacement costs only the
+replacement price. Restore saved XP and Undo XP edit cancel an XP change.
+
+Each complete 100 XP gives one rank, up to 10. Stock bonuses per rank are
+5 percentage points of melee and ranged accuracy and 1 point each of
+defense, initiative and attack. Bonuses appear in parentheses. Accuracy
+caps at 100%. The preview applies the attack bonus to weapon strength.
+Use XP each on the main screen for a catalog preview and new recruits.
+
 REPLACE A ROSTER UNIT
 
 1. Open Roster, select a reserve or deployed unit and click Replace unit.
@@ -91,20 +106,20 @@ VIEW UNIT STATS
 The catalog is grouped by faction, then unit class. The main faction in the
 selected save appears first. Click a heading to expand or collapse it. Use
 Collapse all to see just the factions. Search expands matching groups.
-Each row shows the base prestige cost (P). L estimates damage against a
-Gretchin swarm. Use H target to choose the opponent for the heavy column.
-The default is a Skullhamma Battlefortress (90 defense). Choose Gargant
+Each row shows the base prestige cost (P). Choose L target for Ork infantry
+and H target for armor. The defaults are Gretchin (9 defense) and a
+Skullhamma Battlefortress (90 defense). Choose Gargant
 (130 defense) for the most heavily armored Ork target. Changing the target
 only affects the comparison and leaves pending edits intact.
 
-For example, Mordian Anti-Tank averages 3.9 HP against the Skullhamma
+At zero XP, Mordian Anti-Tank averages 3.9 HP against the Skullhamma
 and 1.0 HP against the Gargant. Both L and H show expected
 hit points removed in one attack at the best range, using full strength
-and base accuracy. The card shows these as vs Light and vs Heavy.
-These estimates omit terrain, morale, XP and counterfire. Hover over
+and the attacker's XP. The card shows these as vs Light and vs Heavy.
+These estimates omit terrain, morale bonuses and counterfire. Hover over
 the unit to see its ID and both target names.
 
-Select a unit to see its portrait, base stats, traits and weapon table on
+Select a unit to see its portrait, adjusted stats, traits and weapons on
 the right. Click the card, choose Details or press F2 for the full view.
 At narrow window sizes, Details includes the extra weapon columns for ammo
 and accuracy per hex. To inspect a campaign unit, open Roster and double-click
@@ -115,8 +130,8 @@ If the unit has a transport, choose Transport stats to see its equipment
 and attributes. Back to unit returns to the squad. Press Esc to close.
 
 In the full view the green line shows current strength, morale and XP when
-opened from Roster. Unit and weapon tables show base data from the installed
-game, before combat modifiers. Range uses the raw minimum and maximum values
+opened from Roster. Unit and weapon tables include the previewed XP bonuses
+before combat modifiers. Range uses the raw minimum and maximum values
 in the weapon data. A range of zero only is shown as Melee. Per hex is the
 weapon's accuracy modifier per hex. Hover over a column heading for details.
 Viewing stats does not write a save or add units.

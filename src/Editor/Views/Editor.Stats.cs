@@ -13,6 +13,7 @@ namespace Armageddon
         internal sealed class Profile
         {
             public UnitType Type, Transport;
+            public int Xp;
             public string Title, Context;
         }
 
@@ -26,13 +27,21 @@ namespace Armageddon
             UnitType t, tr;
             types.TryGetValue(r.Id, out t);
             types.TryGetValue(r.Transport, out tr);
+            var change = added.FirstOrDefault(a => a.Swap?.Source == r);
+            int experience = change?.Xp ?? r.Xp;
+            if (change != null)
+            {
+                t = change.Type;
+                tr = change.Transport;
+            }
             string name = t == null ? "Unknown unit #" + r.Id : t.Full;
             return new Profile
             {
                 Type = t,
+                Xp = experience,
                 Transport = tr,
                 Title = SavedName(r, name),
-                Context = string.Join("     /     ", new[] { save.Lost.Contains(r) ? "Lost" : r.X < 0 ? "Reserve" : "Deployed", r.Auxiliary ? "Auxiliary" : "Core", "Strength " + r.Strength + " of " + r.Max, "Morale " + r.Morale, r.Xp + " XP", tr == null ? "No transport" : tr.Name })
+                Context = string.Join("     /     ", new[] { change != null ? "Pending" : save.Lost.Contains(r) ? "Lost" : r.X < 0 ? "Reserve" : "Deployed", r.Auxiliary ? "Auxiliary" : "Core", "Strength " + (change?.Swap.Strength ?? r.Strength) + " of " + (change?.Swap.MaxStrength ?? r.Max), "Morale " + r.Morale, experience + " XP", tr == null ? "No transport" : tr.Name })
             };
         }
 
@@ -48,12 +57,13 @@ namespace Armageddon
             var profiles = added.Select(a =>
             {
                 var swap = a.Swap;
-                string state = swap != null
+                string state = swap?.XpOnly == true ? $"XP edit     /     {swap.Source.Xp} → {a.Xp}" : swap != null
                     ? "Replacement     /     Strength " + swap.Strength + " of " + swap.MaxStrength + "     /     Morale " + swap.Source.Morale
                     : (a.Revival == null ? "Pending" : "Pending revival") + "     /     Full strength     /     Morale 100";
                 return new Profile
                 {
                     Type = a.Type,
+                    Xp = a.Xp,
                     Transport = a.Transport,
                     Title = swap != null ? a.DisplayName : a.Revival?.DisplayName(a.Type.Full) ?? a.Type.Full,
                     Context = state + "     /     " + a.Xp + " XP     /     " + (a.Transport?.Name ?? "No transport")
@@ -67,7 +77,7 @@ namespace Armageddon
             if (SelectedType == null)
                 return;
             int start = leaves.IndexOf(units.SelectedNode);
-            var profiles = leaves.Select(n => (UnitType)n.Tag).Select(t => new Profile { Type = t, Title = t.Full, Context = "Catalog     /     Full strength" }).ToList();
+            var profiles = leaves.Select(n => (UnitType)n.Tag).Select(t => new Profile { Type = t, Title = t.Full, Xp = (int)xp.Value, Context = $"Catalog     /     Full strength     /     {xp.Value} XP" }).ToList();
             var selected = profiles[start];
             selected.Transport = transport.SelectedItem as UnitType;
             if (selected.Transport != null)
@@ -245,9 +255,12 @@ namespace Armageddon
                     toggle.Text = carrier ? "Back to unit" : "Transport stats";
                     title.Text = carrier ? t.Full : row.Title;
                     context.Text = carrier ? "Transport for " + row.Title : row.Context;
-                    category.Text = t == null ? "UNIT UNAVAILABLE" : UnitType.Factions[t.Faction] + "     /     " + UnitType.Classes[t.Class] + "     /     ID " + t.Id +
-                        $"     /     HP vs Gretchin {t.Attack.LightText}   /   {t.Attack.HeavyTarget?.Name ?? "Heavy"} {t.Attack.HeavyText}";
-                    tips.SetToolTip(category, t?.Attack.Description ?? "");
+                    var estimate = t?.Attack.AtXp(row.Xp);
+                    var bonus = estimate?.Bonus;
+                    category.Text = t == null ? "UNIT UNAVAILABLE" : $"{UnitType.Factions[t.Faction]}  /  {UnitType.Classes[t.Class]}  /  #{t.Id}" +
+                        $"    •    HP vs {estimate.LightTarget?.Name ?? "Light"} {estimate.LightText}   /   {estimate.HeavyTarget?.Name ?? "Heavy"} {estimate.HeavyText}";
+                    tips.SetToolTip(category, estimate?.Description ?? "");
+                    explanation.Text = bonus == null ? "" : $"Rank {bonus.Rank}   /   {row.Xp} XP    •    Values include XP bonuses in parentheses. Accuracy caps at 100%.";
                     var old = picture.Image;
                     picture.Image = null;
                     if (old != null)
@@ -269,12 +282,12 @@ namespace Armageddon
                     {
                         t.Size.ToString(),
                         t.Hp.ToString(),
-                        t.Defense,
-                        t.Initiative,
+                        Experience.Value(t.Defense, bonus.Defense),
+                        Experience.Value(t.Initiative, bonus.Initiative),
                         t.Movement,
                         t.Sight,
-                        t.Melee,
-                        t.Ranged,
+                        Experience.Value(t.Melee, bonus.Accuracy),
+                        Experience.Value(t.Ranged, bonus.Accuracy),
                         t.MovementType,
                         t.Cost.ToString()
                     };
@@ -288,7 +301,7 @@ namespace Armageddon
                         {
                             w.Name,
                             w.Range,
-                            w.Strength,
+                            Experience.Value(w.Strength, bonus.Attack),
                             w.Piercing,
                             w.Shots,
                             w.Accuracy,

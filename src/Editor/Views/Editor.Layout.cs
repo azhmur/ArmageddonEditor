@@ -14,8 +14,8 @@ namespace Armageddon
         {
             var top = Put(this, new Panel { BackColor = Ink }, 20, 10, 1016, 90);
             top.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
-            MakeLabel(top, "ARMAGEDDON", 0, 0, 240, 36, Gold, 18, true);
-            MakeLabel(top, "CAMPAIGN SAVE EDITOR", 2, 35, 216, 20, Muted, 9, true);
+            MakeLabel(top, "WARHAMMER 40K ARMAGEDDON", 0, 0, 244, 23, Gold, 10, true);
+            MakeLabel(top, "SAVE GAME EDITOR", 0, 23, 244, 34, White, 16, true);
             sourceTitle = MakeLabel(top, "CAMPAIGN SAVE", 247, 2, 133, 20, Muted, 9, true);
             prestige = MakeLabel(top, "", 382, 1, 275, 21, Gold, 9, true);
             prestige.Anchor = AnchorStyles.Left | AnchorStyles.Top | AnchorStyles.Right;
@@ -49,6 +49,24 @@ namespace Armageddon
             mode.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         }
 
+        ComboBox TargetSelector(Panel left, string key, string name, int y, Color color)
+        {
+            MakeLabel(left, key + " target", 14, y - 1, 65, 25, color, 10, true);
+            var box = MakeCombo(left, 80, y, 298);
+            box.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            box.AccessibleName = name + " damage target";
+            box.Font = UiFont(9);
+            box.DropDownWidth = 320;
+            box.FormattingEnabled = true;
+            box.Format += (s, e) =>
+            {
+                if (e.ListItem is UnitType t)
+                    e.Value = $"{t.Name}   /   DEF {t.Defense}";
+            };
+            hints.SetToolTip(box, $"Choose the enemy for the {key} damage estimate. This does not edit your save.");
+            return box;
+        }
+
         void BuildCatalog(Panel left)
         {
             total = MakeLabel(left, "UNIT CATALOG", 12, 8, 229, 24, Gold, 10, true);
@@ -75,22 +93,12 @@ namespace Armageddon
             classFilter = MakeCombo(left, 181, 76, 197);
             classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             ReloadClasses();
-            MakeLabel(left, "H target", 14, 109, 65, 25, Color.LightSkyBlue, 10, true);
-            heavyTarget = MakeCombo(left, 80, 110, 298);
-            heavyTarget.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            heavyTarget.AccessibleName = "Heavy damage target";
-            heavyTarget.Font = UiFont(9);
-            heavyTarget.DropDownWidth = 320;
-            heavyTarget.FormattingEnabled = true;
-            heavyTarget.Format += (s, e) =>
-            {
-                if (e.ListItem is UnitType t)
-                    e.Value = $"{t.Name}   /   DEF {t.Defense}";
-            };
-            hints.SetToolTip(heavyTarget, "Choose the enemy for the H damage estimate. L always uses Gretchin. This does not edit your save.");
-            ReloadHeavyTargets();
-            heavyTarget.SelectedIndexChanged += (s, e) => ChangeHeavyTarget();
-            units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 144, 364, 237);
+            lightTarget = TargetSelector(left, "L", "Light", 110, Green);
+            heavyTarget = TargetSelector(left, "H", "Heavy", 142, Color.LightSkyBlue);
+            ReloadTargets();
+            lightTarget.SelectedIndexChanged += (s, e) => ChangeTargets();
+            heavyTarget.SelectedIndexChanged += (s, e) => ChangeTargets();
+            units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 176, 364, 205);
             units.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             units.DrawNode += DrawType;
             units.AfterCollapse += (s, e) =>
@@ -156,6 +164,9 @@ namespace Armageddon
             transport.DropDownWidth = 315;
             quantity = MakeNumber(right, 203, 354, 70, 1, 50);
             xp = MakeNumber(right, 283, 354, 70, 0, 1000);
+            xp.AccessibleName = "XP each";
+            hints.SetToolTip(xp, "Preview this XP for the catalog and new recruits. Use Roster to edit a veteran. Each 100 XP earns a rank.");
+            xp.ValueChanged += (s, e) => RefreshEstimates();
             viewStats = MakeButton(right, "Details", 363, 346, 82, 35, ShowCatalogStats);
             hints.SetToolTip(viewStats, "Full stats and transport details (F2)");
             add = MakeButton(right, "+ Add to reserves", 455, 346, 143, 35, AddUnit, true);
@@ -206,7 +217,9 @@ namespace Armageddon
                 TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 146, 20), White, flags);
                 string cost = Mission.ChargePrestige ? a.PrestigeCost + " P" : "FREE";
                 TextRenderer.DrawText(e.Graphics, a.Xp + " XP   /   " + cost, warning.Font, new Rectangle(b.Width - 141, b.Y + 1, 135, 20), Gold, flags | TextFormatFlags.Right);
-                TextRenderer.DrawText(e.Graphics, (a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ") + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
+                string action = a.Swap?.XpOnly == true ? $"XP   {a.Swap.Source.Xp} → {a.Xp}   /   " :
+                    a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ";
+                TextRenderer.DrawText(e.Graphics, action + UnitType.Factions[a.Type.Faction] + (a.Transport == null ? "" : "   /   " + a.Transport.Name), warning.Font, new Rectangle(5, b.Y + 21, b.Width - 12, 18), a.Revival == null ? Green : Gold, flags);
             };
             queue.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             queue.KeyDown += (s, e) =>

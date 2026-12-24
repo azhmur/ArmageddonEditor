@@ -1,15 +1,25 @@
 <img src="assets/ArmageddonEditor.svg" alt="" width="72" align="right">
 
-# Armageddon Campaign Editor
+# Warhammer 40k Armageddon Save Game Editor
 
 [Download the latest signed EXE](https://github.com/azhmur/ArmageddonEditor/releases/latest/download/ArmageddonEditor.exe) · [Release notes](https://github.com/azhmur/ArmageddonEditor/releases/latest)
 
 A Windows editor for single-player campaign saves from **Warhammer 40,000 Armageddon (Classic)**. It supports version 1.10, save format 14.
 
-- Browse the unit catalog by faction and class. Each row shows the base prestige cost. Search by unit name, weapon or ID.
-- Edit the current turn, remaining turns or final turn and adjust the first player's prestige.
-- Preview prestige charges and compare expected damage against Gretchin and a choice of armored Ork units.
+**Signed release 1.4.1** includes unit browsing, recruitment, replacement, revival and manual game folder selection. The executable keeps its original filename, `ArmageddonEditor.exe`. See the [1.4.1 guide](https://github.com/azhmur/ArmageddonEditor/blob/v1.4.1/docs/QuickStart.txt) for that version.
+
+**1.5.0 Preview 2** is available as source on this branch. Build it locally for the new features below. Keep your original saves. The preview has been tested on copies and has not been verified in the game.
+
+### New in the preview
+
+- Change XP for deployed or reserve units for free. Preview rank bonuses and their effect on damage.
+- Edit current, remaining or final turns and adjust the first player's prestige.
+- Preview prestige charges and compare attack damage against two independently selectable Ork targets.
 - Transfer rosters using JSON files or the clipboard, with a preview of replacements and new recruits.
+
+### Available in both versions
+
+- Browse the unit catalog by faction and class. Each row shows the base prestige cost. Search by unit name, weapon or ID.
 - Replace a deployed or reserve unit while retaining its position, identity, morale, XP, kills and history.
 - Select a unit to see its stats and weapons on the right. Press F2 for details.
 - Add units to reserves with optional transports and XP.
@@ -53,6 +63,14 @@ Only the first player's roster is edited. Recovery requires a supported casualty
 
 See the [quick start guide](docs/QuickStart.txt) for controls, deployment and campaign limitations.
 
+## Preview features
+
+### Experience
+
+Choose **Roster → Edit XP** for a deployed or reserve unit. Enter a value up to the mission limit and review the card. **Queue XP** stages a free change. To undo it, reopen that unit, choose **Restore saved XP**, then **Undo XP edit**. Changing XP preserves the unit's position, equipment, damage and history. If you also replace it, only the replacement is charged. Use **Save new copy** to write the changes.
+
+Use **XP each** on the main screen to preview the catalog and set recruit XP. Each full 100 XP earns a rank, up to 10. The installed game's `data/exp.whdat` supplies the bonuses. Stock ranks add 5 percentage points to melee and ranged accuracy and 1 each to initiative, attack and defense. The card shows effective values with increases in parentheses and caps accuracy at 100%. The estimate applies the attack bonus to weapon strength. This is a modeling assumption.
+
 ### Turns and prestige
 
 **Turns + prestige** allows mission edits without a roster change. Remaining turns include the current turn. Changing the remaining count adjusts the final turn. Changing the current counter can skip or repeat scenario events. Scripted objectives may still end a mission early.
@@ -74,13 +92,13 @@ The unit and transport accept IDs or unambiguous catalog names. The optional nam
 
 ### Attack estimates
 
-**L** shows expected HP removed from Gretchin. Use **H target** under the catalog filters to choose an armored opponent for **H**. The editor starts with a Skullhamma Battlefortress (90 defense). The other targets range from a Kill Krusha (70) to a Gargant (130). Switching targets updates the catalog, unit card and detail views without editing the save.
+Use **L target** to choose Ork infantry and **H target** to choose an armored opponent. The defaults are Gretchin (9 defense) and a Skullhamma Battlefortress (90 defense). Other armored targets range from a Kill Krusha (70) to a Gargant (130). Switching either target updates the catalog, unit card and detail views without editing the save.
 
-For example, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. With nine expected hits at one hex, Mordian Anti-Tank averages 3.87 HP against the Skullhamma and 0.99 against the Gargant.
+For example, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. At zero XP and one hex, Mordian Anti-Tank scores nine expected hits, averaging 3.87 HP against the Skullhamma and 0.99 against the Gargant.
 
 Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
 
-The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It assumes base accuracy on open ground and ignores experience, morale, cover, retaliation, initiative, special effects and scripted modifiers. Use it to compare unit types. Actual battle results vary.
+The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It uses the attacker's previewed XP, an unranked target, neutral morale and open ground. It omits cover, retaliation, initiative order, special effects and scripted modifiers. Actual battle results vary.
 
 ## Code layout
 

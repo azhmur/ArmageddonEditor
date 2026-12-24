@@ -9,15 +9,25 @@ namespace Armageddon.Core
     // See the "Attack estimates" section in README.md for assumptions.
     public sealed class AttackEstimate
     {
-        public const int DefaultHeavyId = 388;
+        public const int DefaultLightId = 319, DefaultHeavyId = 388;
+        public UnitType LightTarget { get; }
         public UnitType HeavyTarget { get; }
+        readonly UnitType attacker;
+        AttackEstimate[] ranks;
+        public Experience Bonus { get; }
         public double Light { get; }
         public double Heavy { get; }
         public string LightText => Format(Light);
         public string HeavyText => Format(Heavy);
-        public string Description => $"Estimated HP at best range  •  Gretchin {LightText}  /  " +
-            (HeavyTarget == null ? "No heavy target" : $"{HeavyTarget.Name} (DEF {HeavyTarget.Defense}) {HeavyText}") +
-            "\nFull strength, neutral morale, no XP, open ground.";
+        public string Description => $"Expected HP damage at best range\nL   {Matchup(LightTarget, LightText)}\nH   {Matchup(HeavyTarget, HeavyText)}" +
+            $"\nFull strength, rank {Bonus.Rank}, neutral morale, open ground.";
+
+        static string Matchup(UnitType target, string damage) => target == null ? "No target" :
+            $"{target.Name} (DEF {target.Defense}) {damage}";
+
+        public static IEnumerable<UnitType> LightTargets(IDictionary<int, UnitType> types) =>
+            types.Values.Where(t => t.Faction == 1 && (t.Class == 1 || t.Class == 2))
+                .OrderBy(t => int.TryParse(t.Defense, out var d) ? d : int.MaxValue).ThenBy(t => t.Name);
 
         public static IEnumerable<UnitType> HeavyTargets(IDictionary<int, UnitType> types)
         {
@@ -30,8 +40,21 @@ namespace Armageddon.Core
         static string Format(double value) => double.IsNaN(value) ? "—" :
             value > 0 && value < 0.05 ? "<0.1" : value.ToString("0.0", CultureInfo.InvariantCulture);
 
-        public AttackEstimate(UnitType unit, UnitType light, UnitType heavy)
+        public AttackEstimate AtXp(int xp)
         {
+            int rank = Experience.RankOf(xp);
+            if (rank == Bonus.Rank)
+                return this;
+            if (ranks == null)
+                ranks = new AttackEstimate[11];
+            return ranks[rank] ?? (ranks[rank] = new AttackEstimate(attacker, LightTarget, HeavyTarget, xp));
+        }
+
+        public AttackEstimate(UnitType unit, UnitType light, UnitType heavy, int xp = 0)
+        {
+            attacker = unit;
+            Bonus = new Experience(xp, unit.XpRates);
+            LightTarget = light;
             HeavyTarget = heavy;
             Light = light == null ? double.NaN : BestAttack(unit, light);
             Heavy = heavy == null ? double.NaN : BestAttack(unit, heavy);
@@ -39,7 +62,7 @@ namespace Armageddon.Core
 
         static double Chance(double percent) => Math.Max(0, Math.Min(1, percent / 100));
 
-        static double BestAttack(UnitType unit, UnitType target)
+        double BestAttack(UnitType unit, UnitType target)
         {
             if (unit.Armament.Length == 0)
                 return 0;
@@ -62,11 +85,11 @@ namespace Armageddon.Core
                 state[health] = 1;
                 foreach (var w in unit.Armament)
                     if (w.MinRange <= range && range <= w.MaxRange)
-                        Volley(state, w, unit.Size, ranged, range, target.Hp, defense);
+                        Volley(state, w, unit.Size, ranged + Bonus.Accuracy, range, target.Hp, defense);
                 if (range == 1 && assault)
                     foreach (var w in unit.Armament)
                         if (w.MinRange <= 1)
-                            Volley(state, w, unit.Size, melee, 0, target.Hp, defense);
+                            Volley(state, w, unit.Size, melee + Bonus.Accuracy, 0, target.Hp, defense);
 
                 double damage = 0;
                 for (int hp = 0; hp < health; hp++)
@@ -76,9 +99,9 @@ namespace Armageddon.Core
             return best;
         }
 
-        static void Volley(double[] state, Weapon w, int models, int accuracy, int range, int modelHp, int defense)
+        void Volley(double[] state, Weapon w, int models, int accuracy, int range, int modelHp, int defense)
         {
-            double margin = int.Parse(w.Strength) - defense * (1 - Chance(int.Parse(w.Piercing.TrimEnd('%'))));
+            double margin = int.Parse(w.Strength) + Bonus.Attack - defense * (1 - Chance(int.Parse(w.Piercing.TrimEnd('%'))));
             double weapon = int.Parse(w.Accuracy.TrimEnd('%')) + range * int.Parse(w.PerHex.TrimEnd('%'));
             double hit = Chance(accuracy) * Chance(weapon) * Chance(50 + margin);
             if (hit <= 0 || !int.TryParse(w.Shots, out int shots) || shots < 1 || shots > 100)

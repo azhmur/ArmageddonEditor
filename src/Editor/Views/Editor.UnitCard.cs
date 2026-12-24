@@ -18,6 +18,7 @@ namespace Armageddon
             internal UnitType Current { get; private set; }
 
             Image portrait;
+            AttackEstimate estimate;
             bool noMatches;
             public UnitCard()
             {
@@ -28,8 +29,9 @@ namespace Armageddon
                 AccessibleRole = AccessibleRole.Grouping;
             }
 
-            public void Display(UnitType t, bool empty)
+            public void Display(UnitType t, bool empty, int xp = 0)
             {
+                estimate = t?.Attack.AtXp(xp);
                 if (t != Current)
                 {
                     if (portrait != null)
@@ -55,7 +57,7 @@ namespace Armageddon
                 AccessibleName = t == null ? "Unit stats" : t.Full;
                 AccessibleDescription = t == null ? "" : string.Format("{0} models, {1} HP each, defense {2}, initiative {3}, movement {4}, spotting {5}, melee {6}, ranged {7}, cost {8}. {9}. {10}", t.Size, t.Hp, t.Defense, t.Initiative, t.Movement, t.Sight, t.Melee, t.Ranged, t.Cost, t.Traits, t.Weapons);
                 if (t != null)
-                    AccessibleDescription += ". " + t.Attack.Description;
+                    AccessibleDescription += ". " + estimate.Description;
                 Invalidate();
             }
 
@@ -127,7 +129,10 @@ namespace Armageddon
                 }
 
                 int header = Math.Min(74, Math.Max(45, hero / 3));
+                var bonus = estimate.Bonus;
                 string kind = UnitType.Factions[t.Faction] + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
+                if (bonus.Rank > 0)
+                    kind = "Rank " + bonus.Rank + "   /   " + kind;
                 Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);
                 Print(g, "Cost  " + t.Cost, heading, Green, x + space - 108, margin, 108, header * 2 / 5, RightAlign);
                 var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big : compact;
@@ -150,14 +155,14 @@ namespace Armageddon
                 {
                     t.Size.ToString(),
                     t.Hp.ToString(),
-                    t.Defense,
-                    t.Initiative,
-                    t.Attack.LightText,
+                    Experience.Value(t.Defense, bonus.Defense),
+                    Experience.Value(t.Initiative, bonus.Initiative),
+                    estimate.LightText,
                     t.Movement,
                     t.Sight,
-                    t.Melee,
-                    t.Ranged,
-                    t.Attack.HeavyText
+                    Experience.Value(t.Melee, bonus.Accuracy),
+                    Experience.Value(t.Ranged, bonus.Accuracy),
+                    estimate.HeavyText
                 };
                 for (int k = 0; k < 10; k++)
                 {
@@ -166,7 +171,9 @@ namespace Armageddon
                     int labelH = cellHeight * 45 / 100;
                     Fill(g, Field, cx, cy, cw - 3, cellHeight - 3);
                     Print(g, labels[k], small, Muted, cx + 4, cy + 1, cw - 7, labelH);
-                    Print(g, numbers[k], cellHeight < 43 ? heading : value, k == 9 ? Color.LightSkyBlue : k == 4 || k >= 7 ? Green : White, cx + 5, cy + labelH - 1, cw - 8, cellHeight - labelH - 2);
+                    bool boosted = numbers[k].Contains("(+");
+                    var numberFont = boosted ? (cw < 88 ? small : heading) : cellHeight < 43 ? heading : value;
+                    Print(g, numbers[k], numberFont, k == 9 ? Color.LightSkyBlue : boosted || k == 4 || k >= 7 ? Green : White, cx + 5, cy + labelH - 1, cw - 8, cellHeight - labelH - 2);
                 }
 
                 int traitsY = table - traitH;
@@ -229,7 +236,7 @@ namespace Armageddon
                     {
                         weapon.Name,
                         weapon.Range,
-                        weapon.Strength,
+                        Experience.Value(weapon.Strength, bonus.Attack),
                         weapon.Piercing,
                         weapon.Shots,
                         weapon.Accuracy,
