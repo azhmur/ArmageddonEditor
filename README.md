@@ -8,7 +8,7 @@
 
 Edit single-player campaign saves from **Warhammer 40,000 Armageddon** on Windows. The editor supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
-**Version 1.5.1 is unsigned.** Windows may show an unknown publisher warning. The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.1) include the SHA-256 checksum for the executable.
+**Version 1.5.2 is unsigned.** Windows may show an unknown publisher warning. The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.2) include the SHA-256 checksum for the executable.
 
 ![MegaMod catalog filtered to Death Korps units. The selected Grenadiers have four weapons and cost 90 prestige to recruit.](docs/screenshots/catalog.png)
 
@@ -47,6 +47,8 @@ Open a save, queue additions or revivals and choose **Save new copy**. Use a new
 The roster, unit catalog and stats card share one window. Click either list to update the card. Drag either dotted divider to give long names more room. On narrow screens, switch between **Roster** and **Catalog**.
 
 To replace a unit, select it in the roster, then choose a type from the catalog. The card shows the catalog price and preview XP. The **Replace** button under the roster shows the cost or refund. The veteran keeps its XP and history. Remaining health scales proportionally. The editor retains compatible transports and warns before removing an incompatible one. Mounted units require a compatible replacement until dismounted.
+
+To use the same replacement again, select another compatible roster unit and click **Replace**. The catalog keeps your selection and the button shows the new cost or refund.
 
 Casualties appear at the bottom of the roster, marked **LOST**. Use **Lost units** to jump to them. Select **Revive** for one casualty or **Revive all eligible** for the group. Use **Undo revival** to remove an individual revival from the queue.
 

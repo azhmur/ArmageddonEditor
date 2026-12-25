@@ -1,5 +1,5 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.2 Preview 1
+1.5.2
 Classic v1.10 and Community v1.11 with MegaMod • Windows
 
 Run ArmageddonEditor.exe on Windows with .NET Framework 4.8.
