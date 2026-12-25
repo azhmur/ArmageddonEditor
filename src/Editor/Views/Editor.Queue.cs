@@ -48,7 +48,7 @@ namespace Armageddon
 
         void UpdateQueue()
         {
-            lostUnits.Enabled = save != null;
+            lostUnits.Enabled = save != null && save.Lost.Count > 0;
             editMission.Enabled = save != null;
             lostUnits.Text = save == null ? "Lost units" : "Lost units (" + save.Lost.Count + ")";
             queue.BeginUpdate();
@@ -61,6 +61,7 @@ namespace Armageddon
             queue.EndUpdate();
             pending.Text = "PENDING    /    " + queue.Items.Count;
             clear.Enabled = remove.Enabled = HasPending;
+            RefreshRoster();
             UpdateSummary();
         }
 
@@ -76,10 +77,12 @@ namespace Armageddon
             var mission = Mission;
             long cost = mission.Cost(added);
             long balance = mission.Prestige - cost;
-            write.Enabled = balance >= 0 && (added.Count > 0 || mission.ChangesValues(save.Mission));
+            bool validBalance = balance >= 0 && balance <= int.MaxValue;
+            write.Enabled = validBalance && (added.Count > 0 || mission.ChangesValues(save.Mission));
             prestige.Text = !mission.ChargePrestige ? $"Prestige   {balance}   /   FREE" :
+                cost < 0 ? $"Prestige   {mission.Prestige} + {-cost} = {balance}" :
                 cost == 0 ? $"Prestige   {balance}" : $"Prestige   {mission.Prestige} − {cost} = {balance}";
-            prestige.ForeColor = balance < 0 ? Color.Salmon : mission.ChargePrestige ? Gold : Color.Orange;
+            prestige.ForeColor = !validBalance ? Color.Salmon : mission.ChargePrestige ? Gold : Color.Orange;
             hints.SetToolTip(prestige, prestige.Text);
             summary.Text = $"{save.Scenario}    /    Turn {mission.Current} of {mission.Total}    /    {save.Player}    /    {save.Core} core, {save.Reserve.Count} in reserve";
             hints.SetToolTip(summary, $"{mission.Remaining} turns left including the current turn.");
@@ -91,6 +94,8 @@ namespace Armageddon
             var notices = new List<string>();
             if (balance < 0)
                 notices.Add($"Short by {-balance} prestige. Remove units or adjust prestige in Turns + prestige.");
+            else if (balance > int.MaxValue)
+                notices.Add("Refund exceeds the prestige limit. Reduce prestige in Turns + prestige.");
             else if (!mission.ChargePrestige)
                 notices.Add("Prestige charges are OFF for this save.");
             if (incoming && n > cap)
@@ -108,7 +113,7 @@ namespace Armageddon
                 notices.Add(added.Count > 0 ? $"Roster cost   {cost} P. Balance after saving   {balance} P." :
                     "Roster changes cost prestige. Edit turns and prestige using the button above.");
             warning.Text = string.Join(" ", notices);
-            warning.ForeColor = balance < 0 ? Color.Salmon : notices.Count > 1 || !mission.ChargePrestige || n > cap ? Gold : Muted;
+            warning.ForeColor = !validBalance ? Color.Salmon : notices.Count > 1 || !mission.ChargePrestige || n > cap ? Gold : Muted;
             hints.SetToolTip(warning, warning.Text);
         }
     }

@@ -75,9 +75,9 @@ namespace Armageddon.Core
             var mission = settings ?? Mission;
             Check(additions.Count > 0 || mission.ChangesValues(Mission), "No pending changes.");
             Check(additions.Count <= 256, "Queue at most 256 roster changes per copy.");
-            long cost = mission.Cost(additions);
-            Check(cost >= 0 && cost <= mission.Prestige, "Insufficient prestige for the queued roster changes.");
-            int balance = mission.Prestige - (int)cost;
+            long balance = mission.Prestige - mission.Cost(additions);
+            Check(balance >= 0, "Insufficient prestige for the queued roster changes.");
+            Check(balance <= int.MaxValue, "The refund would exceed the maximum prestige balance.");
             var swaps = CollectReplacements(additions);
             additions = additions.Where(a => a.Swap == null).ToList();
             Check(Reserve.Count + additions.Count <= 4096, "Too many units in reserve.");
@@ -97,7 +97,7 @@ namespace Armageddon.Core
                 w.Write(mission.Current);
                 w.Write(mission.Total);
                 w.Write(data, TurnAt + 8, PrestigeAt - TurnAt - 8);
-                w.Write(balance);
+                w.Write((int)balance);
                 w.Write(data, PrestigeAt + 4, limitAt - PrestigeAt - 4);
                 w.Write(cap);
                 WriteRoster(w, limitAt + 4, reserveCountAt, Deployed, swaps);

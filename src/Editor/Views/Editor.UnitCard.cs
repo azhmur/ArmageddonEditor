@@ -135,7 +135,8 @@ namespace Armageddon
                     kind = "Rank " + bonus.Rank + "   /   " + kind;
                 Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);
                 Print(g, "Cost  " + t.Cost, heading, Green, x + space - 108, margin, 108, header * 2 / 5, RightAlign);
-                var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big : compact;
+                var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big :
+                    TextRenderer.MeasureText(t.Name, compact).Width <= space ? compact : heading;
                 Print(g, t.Name, title, White, x, margin + header * 2 / 5, space, header - header * 2 / 5);
                 int gridY = margin + header, cellHeight = (hero - header) / 2;
                 var labels = new[]

@@ -8,6 +8,8 @@
 
 Edit single-player campaign saves from **Warhammer 40,000 Armageddon** on Windows. The editor supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
+**1.5.1 preview** includes the three-pane window, inline roster edits and prestige refunds. Build from source to try these changes. The download link points to the latest signed release.
+
 ![MegaMod catalog filtered to Death Korps units. The selected Grenadiers have four weapons and cost 90 prestige to recruit.](docs/screenshots/catalog.png)
 
 ## Getting started
@@ -42,7 +44,11 @@ The catalog reads all four weapon slots and retains repeated weapons. When defin
 
 Open a save, queue additions or revivals and choose **Save new copy**. Use a new filename in the game's SAVE folder and load it in the game. For immediate deployment, choose a save made before deployment ended. The restart snapshot stays unchanged, so restarting the scenario can discard your edits.
 
-Use **Roster → Replace unit…** to preview a new type and queue a change. Remaining health scales proportionally. The editor retains compatible transports and warns before removing an incompatible one. Mounted units require a compatible replacement until dismounted.
+The roster, unit catalog and stats card share one window. Click either list to update the card. Drag either dotted divider to give long names more room. On narrow screens, switch between **Roster** and **Catalog**.
+
+To replace a unit, select it in the roster, then choose a type from the catalog. The card shows the catalog price and preview XP. The **Replace** button under the roster shows the cost or refund. The veteran keeps its XP and history. Remaining health scales proportionally. The editor retains compatible transports and warns before removing an incompatible one. Mounted units require a compatible replacement until dismounted.
+
+Casualties appear at the bottom of the roster, marked **LOST**. Use **Lost units** to jump to them. Select **Revive** for one casualty or **Revive all eligible** for the group. Use **Undo revival** to remove an individual revival from the queue.
 
 Only the first player's roster is edited. Recovery requires a supported casualty record still present in that save. Revival and core limit changes have been checked on copies and remain unverified in-game. Keep your original files.
 
@@ -50,7 +56,7 @@ See the [quick start guide](docs/QuickStart.txt) for controls, deployment and ca
 
 ### Experience
 
-Choose **Roster → Edit XP** for a deployed or reserve unit. Enter a value up to the mission limit and review the card. **Queue XP** stages a free change. To undo it, reopen that unit, choose **Restore saved XP**, then **Undo XP edit**. Changing XP preserves the unit's position, equipment, damage and history. If you also replace it, only the replacement is charged. Use **Save new copy** to write the changes.
+Select a deployed or reserve unit and enter XP below the roster. Review the card and choose **Queue XP** before selecting another unit. **Reset** restores the saved value. Use **Undo XP** or **Queue XP** to apply the reset. XP changes are free and preserve the unit's position, equipment, damage and history. Use **Save new copy** to write the changes.
 
 ![The XP editor shows a Macharius Vanquisher going from 654 to 800 XP, with rank 8 bonuses in green.](docs/screenshots/experience.png)
 
@@ -62,11 +68,13 @@ Use **XP each** on the main screen to preview the catalog and set recruit XP. Ea
 
 ![Extending a mission from 44 to 46 turns and checking the 2,910 prestige left after recruiting Grenadiers.](docs/screenshots/mission.png)
 
-The first player's new balance is the entered prestige minus all pending charges. Recruits, replacements and revivals cost the full resulting unit price plus newly acquired or restored transports, with no trade-in refund. Retained transports are free. This pricing rule belongs to the editor. A shortfall blocks saving. Disabling charges requires confirmation and expires on Clear or load.
+Replacements use the difference between the new and saved unit prices, including for JSON imports. Swapping a 300 P unit for a 200 P unit refunds 100 P. You can use that refund for other changes in the same queue. Revising a pending swap always compares against the saved unit.
+
+Recruits, revivals and newly acquired or restored transports cost full price. Keeping or removing a transport has no cost or refund. The final balance must fit between 0 and 2,147,483,647. Free editing disables both charges and refunds until you clear the queue or load a save.
 
 ### JSON roster
 
-**Roster → Roster JSON** opens the saved lineup for export, paste, editing or file import. Use **Preview changes** before queueing. For example,
+**Roster JSON** above the roster opens the saved lineup for export, paste, editing or file import. Use **Preview changes** before queueing. For example,
 
 ~~~json
 [

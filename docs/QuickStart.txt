@@ -1,5 +1,5 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.0
+1.5.1 Preview 1
 Classic v1.10 and Community v1.11 with MegaMod • Windows
 
 Run ArmageddonEditor.exe on Windows with .NET Framework 4.8.
@@ -8,6 +8,13 @@ Choose Game folder at the top right to browse or paste the installation
 folder containing data\unittypes.whdat. Choose Use folder to remember it.
 If the game cannot be found, this dialog opens automatically. To return to
 automatic detection, choose Detect Steam and then Use folder.
+
+THE MAIN WINDOW
+
+The roster is on the left, the unit catalog in the middle and the stats
+card on the right. Click a unit in either list to see its card. Drag the
+dotted dividers to resize the panes. On narrow windows use Roster and
+Catalog to switch lists. Ctrl+F opens catalog search.
 
 COMMUNITY EDITION WITH MEGAMOD
 
@@ -36,16 +43,19 @@ adds the settings to Pending. You can save mission edits on their own.
 Double-click that row to revise it. Remove cancels the selected change.
 The header shows the balance that will be written to the new save.
 
-Recruits, revivals and replacements each cost the full catalog price of
-the resulting unit. New and restored transports cost extra. A transport
-kept by a replacement is already paid for. There is no trade-in refund.
-Saving is disabled for a negative balance. To waive costs for this file,
-uncheck Charge prestige for roster changes, confirm the warning and apply.
+Replacements use the difference between the new and saved unit prices.
+Replacing a 300 P unit with a 200 P unit refunds 100 P. You can spend that
+refund in the same queue. This also applies to JSON imports. Recruits,
+revivals and new or restored transports cost full price. Keeping or
+removing a transport has no cost or refund.
+Saving requires a balance from 0 to 2,147,483,647. To disable both
+charges and refunds, uncheck Charge prestige for roster changes, confirm
+the warning and apply.
 Clear or loading another save restores normal charges.
 
 ROSTER FILES AND CLIPBOARD
 
-Choose Roster, then Roster JSON. The text starts with the saved roster.
+Choose Roster JSON above the roster. The text starts with the saved roster.
 Use Save JSON or Copy to export it. Load JSON, Paste or edit the text to
 import a lineup. Preview changes, check assignments and costs, then choose
 Queue changes. Applying an import replaces pending unit changes only after
@@ -70,11 +80,10 @@ before replacing deployed units.
 
 EDIT UNIT XP
 
-Open Roster, select a deployed or reserve unit and choose Edit XP.
-Enter a value up to the mission limit. Check the live preview and choose
-Queue XP. Repeat for other units, then close Roster and Save new copy.
-XP edits are free. Combining one with a replacement costs only the
-replacement price. Restore saved XP and Undo XP edit cancel an XP change.
+Select a deployed or reserve unit on the left. Enter XP below the list
+and check the live preview on the right. Choose Queue XP before selecting
+another unit. Reset restores the saved value. Choose Undo XP or Queue XP
+to apply the reset. XP edits are free, even alongside a replacement.
 
 Each complete 100 XP gives one rank, up to 10. Stock bonuses per rank are
 5 percentage points of melee and ranged accuracy and 1 point each of
@@ -84,11 +93,12 @@ Use XP each on the main screen for a catalog preview and new recruits.
 
 REPLACE A ROSTER UNIT
 
-1. Open Roster, select a reserve or deployed unit and click Replace unit.
-2. Search by name, ID or weapon, or expand a faction and class. Select a
-   type to preview its stats, remaining strength and transport.
-3. Click Queue replacement. Reopen the same row to edit it, or use Remove
-   in Pending to cancel. Choose Save new copy to apply all pending changes.
+1. Select a reserve or deployed unit in the roster.
+2. Select a new type in the catalog. The card shows the catalog price
+   and XP preview. Below the roster, check the actual veteran XP, strength,
+   transport and cost or refund. On narrow screens switch back to Roster.
+3. Click Replace. Choose another type and click Update to revise the swap.
+   Remove cancels the pending change. Save new copy applies all changes.
 
 Replacements keep their position, unit number, custom name, XP, morale,
 kills and history. Remaining health scales to the new type, rounded up to
@@ -99,20 +109,17 @@ verified in the Community game on a copy of The Corruption of Krieg.
 
 REVIVE LOST UNITS
 
-1. Open the campaign save you want to edit and click Lost units beside
-   Roster. The number counts the casualties recorded in that file.
-2. Check the units you want to recover or click Select all. Highlight a
-   row and click View stats to inspect its type, XP and transport.
-3. Click Revive selected. These units appear in Pending marked REVIVE.
-   Remove or Clear cancels pending changes. You can queue new recruits and
-   revivals together. Each casualty can be queued only once.
+1. Click Lost units to jump to casualties at the end of the roster.
+2. Select a row marked LOST to see the unit's stats, XP and transport.
+3. Click Revive or Revive all eligible. Each casualty can be queued once.
+   Use Undo revival on a queued row or Remove in Pending to cancel it.
 4. Review the projected core count. You can enable Raise core limit
    if needed. Choose Save new copy, then load that file in the game.
 
 The edited copy moves each chosen casualty into reserves with full strength,
 full HP and 100 morale. It keeps the name, unit number, XP, equipment,
 transport and history. Unselected casualties remain lost. Only records still
-in the save can be recovered. Unsupported entries cannot be checked.
+in the save can be recovered. Unsupported entries cannot be revived.
 Reserves may have to wait for a deployment phase. Revival has been tested on
 save copies and has not been verified in the game.
 
@@ -137,8 +144,7 @@ the unit to see its ID and both target names.
 Select a unit to see its portrait, adjusted stats, traits and weapons on
 the right. Click the card, choose Details or press F2 for the full view.
 At narrow window sizes, Details includes the extra weapon columns for ammo
-and accuracy per hex. To inspect a campaign unit, open Roster and double-click
-its row. You can also double-click a pending addition.
+and accuracy per hex. You can also double-click a pending addition.
 
 Use Previous and Next or Page Up and Page Down to browse the current list.
 If the unit has a transport, choose Transport stats to see its equipment

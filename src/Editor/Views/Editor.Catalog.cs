@@ -97,7 +97,10 @@ namespace Armageddon
             foreach (var leaf in leaves)
                 leaf.ToolTipText = UnitHint((UnitType)leaf.Tag, previewXp);
             units.Invalidate();
-            DisplayCard(SelectedType);
+            if (showingRoster)
+                ShowRosterCard();
+            else
+                DisplayCard(SelectedType);
         }
 
         static void PopulateCatalog(TreeView tree, List<TreeNode> rows, IEnumerable<UnitType> matches, int preferred)
@@ -165,8 +168,14 @@ namespace Armageddon
 
         void DisplayCard(UnitType t)
         {
+            SetCardMode(false);
+            cardSource.Text = $"CATALOG    /    {xp.Value} XP";
             card.Display(t, leaves.Count == 0, (int)xp.Value);
+            hints.SetToolTip(cardSource, t?.Full ?? "");
             hints.SetToolTip(card, t?.Attack.AtXp((int)xp.Value).Description ?? "");
+            viewStats.Enabled = t != null;
+            add.Enabled = t != null && save != null;
+            UpdateRosterActions();
         }
 
         void PreviewUnit()
@@ -183,8 +192,6 @@ namespace Armageddon
             }
 
             transport.Enabled = transport.Items.Count > 1;
-            viewStats.Enabled = t != null;
-            add.Enabled = t != null && save != null;
         }
     }
 }

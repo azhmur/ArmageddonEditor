@@ -128,15 +128,17 @@ namespace Armageddon
                     for (int i = 0; i < plan.Changes.Count; i++)
                     {
                         long price = Mission.ChargePrestige ? plan.Changes[i].PrestigeCost : 0;
-                        results.Items.Add(price + " P   /   " + plan.Preview[i]);
+                        results.Items.Add(PriceText(price) + "   /   " + plan.Preview[i]);
                     }
                     int swaps = plan.Changes.Count(a => a.Swap != null);
                     long cost = Mission.Cost(plan.Changes);
                     long balance = Mission.Prestige - cost;
-                    message.ForeColor = balance < 0 ? Color.Salmon : Green;
-                    message.Text = $"{swaps} replacements   /   {plan.Changes.Count - swaps} new reserves   /   {plan.Unchanged} unchanged   /   {plan.Skipped} auxiliary rows skipped   /   Cost {cost} P   /   Balance {balance} P";
+                    message.ForeColor = balance < 0 || balance > int.MaxValue ? Color.Salmon : Green;
+                    message.Text = $"{swaps} replacements   /   {plan.Changes.Count - swaps} new reserves   /   {plan.Unchanged} unchanged   /   {plan.Skipped} auxiliary rows skipped   /   Roster {PriceText(cost)}   /   Balance {balance} P";
                     if (balance < 0)
                         message.Text += "\r\nIncrease prestige or reduce the queue before saving.";
+                    else if (balance > int.MaxValue)
+                        message.Text += "\r\nRefund exceeds the prestige limit. Reduce prestige before saving.";
                     apply.Enabled = plan.Changes.Count > 0;
                 }), true);
                 return dialog.ShowDialog(owner) == DialogResult.OK;

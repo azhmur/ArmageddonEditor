@@ -52,12 +52,14 @@ namespace Armageddon
             MinimumSize = new Size(990, 650);
             DoubleBuffered = true;
             BuildHeader();
-            var left = Put(this, new Panel { BackColor = PanelColor }, 20, 101, 392, 395);
-            var right = Put(this, new Panel { BackColor = PanelColor }, 424, 101, 612, 395);
+            browser = UnitSplit(this, "Lists and stats", 1508, 884, 336, 568);
+            lists = UnitSplit(browser.Panel1, "Roster and catalog", 884, 480, 280, 336);
+            lists.Dock = DockStyle.Fill;
             var bottom = Put(this, new Panel { BackColor = PanelColor }, 20, 508, 536, 134);
             var actions = Put(this, new Panel { BackColor = PanelColor }, 568, 508, 468, 134);
-            BuildCatalog(left);
-            BuildSelection(right);
+            BuildRoster(lists.Panel1);
+            BuildCatalog(lists.Panel2);
+            BuildSelection(browser.Panel2);
             BuildPending(bottom);
             BuildSaveActions(actions);
             Action arrange = () =>
@@ -65,24 +67,34 @@ namespace Armageddon
                 int w = ClientSize.Width, h = ClientSize.Height;
                 if (w < 965 || h < 600)
                     return;
-                int side = Math.Max(345, Math.Min(545, (w - 52) * 37 / 100));
                 int footer = 134 + Math.Min(205, Math.Max(0, (h - 800) / 90) * 41);
                 int body = h - 101 - 12 - 14 - footer;
                 int controls = Math.Max(468, (w - 52) * 46 / 100);
-                left.SetBounds(20, 101, side, body);
-                right.SetBounds(side + 32, 101, w - 52 - side, body);
+                ArrangeBrowser(w - 40, body);
                 bottom.SetBounds(20, 113 + body, w - 52 - controls, footer);
                 actions.SetBounds(w - 20 - controls, 113 + body, controls, footer);
             };
             ClientSizeChanged += (s, e) => arrange();
             var area = Screen.FromControl(this).WorkingArea;
-            ClientSize = new Size(Math.Min(1220, area.Width - 40), Math.Min(766, area.Height - 62));
+            ClientSize = new Size(Math.Min(2020, area.Width - 40), Math.Min(940, area.Height - 62));
             arrange();
+            browser.SplitterMoved += (s, e) =>
+            {
+                if (!arranging && !compactLayout && !hideRoster)
+                    listShare = (double)browser.SplitterDistance / (browser.Width - browser.SplitterWidth);
+            };
+            lists.SplitterMoved += (s, e) =>
+            {
+                if (!arranging && !compactLayout && !hideRoster)
+                    rosterShare = (double)lists.SplitterDistance / (lists.Width - lists.SplitterWidth);
+            };
             KeyPreview = true;
             KeyDown += (s, e) =>
             {
                 if (e.Control && e.KeyCode == Keys.F)
                 {
+                    if (lists.Panel2Collapsed)
+                        ShowList(false);
                     query.Focus();
                     query.SelectAll();
                     e.SuppressKeyPress = true;
@@ -94,7 +106,7 @@ namespace Armageddon
                     if (queue.Focused)
                         ShowPendingStats();
                     else
-                        ShowCatalogStats();
+                        ShowActiveStats();
                 }
             };
             FormClosing += (s, e) =>

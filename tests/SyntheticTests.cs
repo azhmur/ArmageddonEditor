@@ -102,12 +102,15 @@ namespace Armageddon.Tests
             var json = RosterJson.Export(save, types);
             Require(RosterJson.Plan(json, save, types, false).Changes.Count == 0, "JSON round trip");
             var changes = RosterJson.Plan("[{\"unit\":52,\"transport\":51},{\"unit\":10}]", save, types, false).Changes;
-            Require(changes[0].PrestigeCost == 50 && changes[1].PrestigeCost == 100, "Retained transport charged twice");
+            Require(changes[0].PrestigeCost == -50 && changes[1].PrestigeCost == 100, "Retained transport or trade-in price");
             var result = new Campaign(save.Edit(changes, false));
             Require(result.Reserve[0].Xp == 200 && result.Reserve[0].Transport == 51 &&
-                result.Reserve.Count == 2 && result.Mission.Prestige == 710, "Mixed import");
+                result.Reserve.Count == 2 && result.Mission.Prestige == 810, "Mixed import");
             var disarm = RosterJson.Plan("[{\"unit\":10}]", save, types, false);
-            Require(new Campaign(save.Edit(disarm.Changes, false)).Reserve[0].Transport == 0, "Transport removal");
+            var foot = new Campaign(save.Edit(disarm.Changes, false));
+            Require(foot.Reserve[0].Transport == 0 && foot.Mission.Prestige == 860, "Transport removal");
+            var equip = RosterJson.Plan(json, foot, types, false);
+            Require(equip.Changes.Single().PrestigeCost == 40, "Equipment-only change charged for unit");
             ExpectInvalid(() => RosterJson.Plan("[{\"unit\":9000}]", save, types, false));
             ExpectInvalid(() => RosterJson.Plan("[{\"unit\":51}]", save, types, false));
             ExpectInvalid(() => RosterJson.Plan("[{\"unit\":10,\"transport\":52}]", save, types, false));
@@ -130,7 +133,16 @@ namespace Armageddon.Tests
             var edited = save.Edit(new[] { change }, true);
             var result = new Campaign(edited);
             var next = result.Reserve[0];
-            Require(result.Mission.Prestige == save.Mission.Prestige - 200, "Replacement cost");
+            Require(result.Mission.Prestige == save.Mission.Prestige - 100, "Replacement cost");
+            var refund = Addition.Replace(new Replacement(next, type, types));
+            Require(refund.PrestigeCost == -100, "Missing refund");
+            Require(new Campaign(result.Edit(new[] { refund }, false)).Mission.Prestige == save.Mission.Prestige, "Upgrade round trip");
+            var free = new MissionSettings(1, 15, 0, false);
+            Require(new Campaign(result.Edit(new[] { refund }, false, free)).Mission.Prestige == 0, "Free edit gave a refund");
+            var netZero = new[] { new Addition { Type = type }, refund };
+            Require(new Campaign(result.Edit(netZero, true, new MissionSettings(1, 15, 0))).Mission.Prestige == 0, "Refund did not fund recruit");
+            ExpectInvalid(() => result.Edit(new[] { refund }, false, new MissionSettings(1, 15, int.MaxValue)));
+            ExpectInvalid(() => save.Edit(new[] { change }, false, new MissionSettings(1, 15, 99)));
             Require(next.Strength == 3 && next.Max == 6 && next.Hp == 5, "Incorrect damage conversion");
             Require(next.Id == target.Id && next.CurrentId == target.Id && next.Faction == target.Faction, "Incorrect type");
             Require(next.Xp == 100 && next.Name == unit.Name && next.Number == unit.Number, "Veteran identity lost");

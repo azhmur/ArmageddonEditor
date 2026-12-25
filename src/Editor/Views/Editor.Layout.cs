@@ -32,16 +32,16 @@ namespace Armageddon
             hints.SetToolTip(folder, "Choose the installation folder for the unit catalog and portraits.");
             saves = MakeCombo(top, 250, 28, 331);
             saves.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            saves.DropDownWidth = 550;
             saves.SelectionChangeCommitted += (s, e) => LoadPath(paths[saves.SelectedIndex]);
             MakeButton(top, "Browse…", 592, 25, 88, 31, Browse).Anchor = AnchorStyles.Top | AnchorStyles.Right;
             MakeButton(top, "Refresh", 688, 25, 81, 31, () => RefreshFiles(source)).Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            MakeButton(top, "Roster", 777, 25, 81, 31, ShowRoster).Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            toggleRoster = MakeButton(top, "Hide list", 777, 25, 81, 31, () => ShowList(hideRoster));
+            toggleRoster.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             lostUnits = MakeButton(top, "Lost units", 866, 25, 150, 31, ShowLosses);
             lostUnits.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             lostUnits.ForeColor = Gold;
             lostUnits.Enabled = false;
-            hints.SetToolTip(lostUnits, "Inspect casualties and queue selected units for revival.");
+            hints.SetToolTip(lostUnits, "Jump to the casualties at the end of the roster.");
             summary = MakeLabel(top, "Open a campaign save to begin.", 0, 60, 740, 27, White, 10, true);
             summary.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             mode = MakeLabel(top, "", 740, 60, 276, 27, Green, 9, true);
@@ -56,7 +56,6 @@ namespace Armageddon
             box.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             box.AccessibleName = name + " damage target";
             box.Font = UiFont(9);
-            box.DropDownWidth = 320;
             box.FormattingEnabled = true;
             box.Format += (s, e) =>
             {
@@ -89,7 +88,12 @@ namespace Armageddon
             factionFilter = MakeCombo(left, 14, 76, 158);
             ReloadFactions();
             classFilter = MakeCombo(left, 181, 76, 197);
-            classFilter.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            left.SizeChanged += (s, e) =>
+            {
+                factionFilter.Width = (left.Width - 37) / 2;
+                classFilter.Left = factionFilter.Right + 9;
+                classFilter.Width = left.Width - classFilter.Left - 14;
+            };
             ReloadClasses();
             lightTarget = TargetSelector(left, "L", "Light", 110, Green);
             heavyTarget = TargetSelector(left, "H", "Heavy", 142, Color.LightSkyBlue);
@@ -99,6 +103,7 @@ namespace Armageddon
             units = Put(left, new TreeView { BorderStyle = BorderStyle.None, BackColor = Ink, ForeColor = White, FullRowSelect = true, ShowLines = false, ShowPlusMinus = false, ShowRootLines = false, HideSelection = false, ShowNodeToolTips = true, DrawMode = TreeViewDrawMode.OwnerDrawAll, ItemHeight = 29, Indent = 14, AccessibleName = "Units by faction and class" }, 14, 176, 364, 205);
             units.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             units.DrawNode += DrawType;
+            units.SizeChanged += (s, e) => units.Invalidate();
             units.AfterCollapse += (s, e) =>
             {
                 if (!switching)
@@ -123,6 +128,8 @@ namespace Armageddon
                 if (e.Button != MouseButtons.Left || e.Clicks != 1)
                     return;
                 units.SelectedNode = e.Node;
+                if (e.Node.Tag != null && showingRoster)
+                    DisplayCard(SelectedType);
                 if (e.Node.Tag == null)
                 {
                     e.Node.Toggle();
@@ -150,22 +157,35 @@ namespace Armageddon
             classFilter.SelectedIndexChanged += (s, e) => Filter();
         }
 
+        Control[] recruitControls;
+        Label veteranSummary;
+        Button backToCatalog;
+
+        void SetCardMode(bool veteran)
+        {
+            showingRoster = veteran;
+            foreach (var control in recruitControls)
+                control.Visible = !veteran;
+            veteranSummary.Visible = backToCatalog.Visible = veteran;
+        }
+
         void BuildSelection(Panel right)
         {
-            card = Put(right, new UnitCard(), 0, 0, 612, 327);
+            cardSource = MakeLabel(right, "", 12, 2, 588, 25, Green, 9, true);
+            cardSource.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            card = Put(right, new UnitCard(), 0, 27, 612, 300);
             card.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
-            card.Click += (s, e) => ShowCatalogStats();
-            var trLabel = MakeLabel(right, "Transport", 12, 332, 168, 20, Muted, 9, true);
+            card.Click += (s, e) => ShowActiveStats();
+            var trLabel = MakeLabel(right, "Transport", 12, 332, 122, 20, Muted, 9, true);
             var qtyLabel = MakeLabel(right, "Quantity", 201, 332, 74, 20, Muted, 9, true);
             var xpLabel = MakeLabel(right, "XP each", 281, 332, 76, 20, Muted, 9, true);
             transport = MakeCombo(right, 14, 354, 178);
-            transport.DropDownWidth = 315;
             quantity = MakeNumber(right, 203, 354, 70, 1, 50);
             xp = MakeNumber(right, 283, 354, 70, 0, 1000);
             xp.AccessibleName = "XP each";
             hints.SetToolTip(xp, "Preview this XP for the catalog and new recruits. Use Roster to edit a veteran. Each 100 XP earns a rank.");
-            xp.ValueChanged += (s, e) => RefreshEstimates();
-            viewStats = MakeButton(right, "Details", 363, 346, 82, 35, ShowCatalogStats);
+            xp.ValueChanged += (s, e) => { showingRoster = false; RefreshEstimates(); };
+            viewStats = MakeButton(right, "Details", 363, 346, 82, 35, ShowActiveStats);
             hints.SetToolTip(viewStats, "Full stats and transport details (F2)");
             add = MakeButton(right, "+ Add to reserves", 455, 346, 143, 35, AddUnit, true);
             foreach (Control c in new Control[]
@@ -182,6 +202,17 @@ namespace Armageddon
                 c.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             trLabel.Anchor = AnchorStyles.Left | AnchorStyles.Bottom;
             transport.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+            recruitControls = new Control[] { trLabel, qtyLabel, xpLabel, transport, quantity, xp, add };
+            veteranSummary = MakeLabel(right, "", 12, 333, 342, 50, Muted, 9);
+            veteranSummary.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            backToCatalog = MakeButton(right, "Back to catalog", 455, 346, 143, 35, () =>
+            {
+                if (lists.Panel2Collapsed)
+                    ShowList(false);
+                DisplayCard(SelectedType);
+                units.Focus();
+            });
+            backToCatalog.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
         }
 
         void BuildPending(Panel bottom)
@@ -213,7 +244,7 @@ namespace Armageddon
                 }
                 var a = (Addition)queue.Items[e.Index];
                 TextRenderer.DrawText(e.Graphics, a.DisplayName, Font, new Rectangle(5, b.Y + 1, b.Width - 146, 20), White, flags);
-                string cost = Mission.ChargePrestige ? a.PrestigeCost + " P" : "FREE";
+                string cost = Mission.ChargePrestige ? PriceText(a.PrestigeCost) : "FREE";
                 TextRenderer.DrawText(e.Graphics, a.Xp + " XP   /   " + cost, warning.Font, new Rectangle(b.Width - 141, b.Y + 1, 135, 20), Gold, flags | TextFormatFlags.Right);
                 string action = a.Swap?.XpOnly == true ? $"XP   {a.Swap.Source.Xp} → {a.Xp}   /   " :
                     a.Swap != null ? "REPLACE   /   " : a.Revival == null ? "" : "REVIVE   /   ";

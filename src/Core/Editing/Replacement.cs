@@ -15,6 +15,11 @@ namespace Armageddon.Core
         public int Hp { get; }
         public bool XpOnly { get; }
 
+        // Always trade in the saved type, even when revising a queued replacement.
+        // Only newly acquired transports are charged. XP edits retain both IDs.
+        public long PrestigeCost => (long)Target.Cost - Original.Cost +
+            (Carrier != null && Carrier.Id != Source.Transport ? Carrier.Cost : 0);
+
         internal Replacement(Entry unit, IDictionary<int, UnitType> types)
         {
             if (!Supports(unit, types))

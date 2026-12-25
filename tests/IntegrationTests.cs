@@ -44,7 +44,7 @@ namespace Armageddon.Tests
             var edited = new Campaign(save.Edit(plan.Changes, false, WithFunds(save)));
             var changed = edited.Deployed.Concat(edited.Reserve).First(r => !r.Auxiliary);
             Assert(changed.Id == id && changed.Xp == first.Xp && changed.X == first.X && changed.Y == first.Y);
-            Assert(edited.Mission.Prestige == 10000000 - types[id].Cost);
+            Assert(edited.Mission.Prestige == 10000000 + types[first.Id].Cost - types[id].Cost);
         }
 
         static int CheckReplacements(Campaign save, Dictionary<int, UnitType> types, byte[] original)
@@ -63,7 +63,7 @@ namespace Armageddon.Tests
             }
             var bytes = save.Edit(changes, false, WithFunds(save));
             var result = new Campaign(bytes);
-            Assert(result.Mission.Prestige == 10000000 - changes.Sum(c => c.Type.Cost));
+            Assert(result.Mission.Prestige == 10000000 + roster.Sum(r => types[r.Id].Cost) - changes.Sum(c => c.Type.Cost));
             var current = result.Deployed.Concat(result.Reserve).ToList();
             Assert(result.Core == save.Core && result.Limit == save.Limit && current.Count == roster.Count);
             for (int i = 0; i < roster.Count; i++)

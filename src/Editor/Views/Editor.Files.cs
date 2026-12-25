@@ -206,7 +206,8 @@ namespace Armageddon
                 {
                     int recruits = added.Count(a => a.Swap == null && a.Revival == null);
                     long cost = Mission.Cost(added);
-                    string result = $"Turn {Mission.Current} of {Mission.Total}    /    {Mission.Prestige - cost} prestige    /    Charged {cost} P";
+                    string adjustment = cost < 0 ? $"Refunded {-cost} P" : $"Charged {cost} P";
+                    string result = $"Turn {Mission.Current} of {Mission.Total}    /    {Mission.Prestige - cost} prestige    /    {adjustment}";
                     save.SaveNew(d.FileName, added, fit.Checked, Mission);
                     ResetChanges();
                     RefreshFiles(d.FileName);

@@ -48,7 +48,7 @@ namespace Armageddon
                     Checked = Mission.ChargePrestige, FlatStyle = FlatStyle.Standard
                 }, 203, 222, 351, 28);
                 var balance = MakeLabel(dialog, "", 20, 265, 530, 30, Green, 11, true);
-                MakeLabel(dialog, "Recruits, revivals and replacements cost the new unit’s catalog price. New or restored transports cost extra. Retained transports are already paid for.",
+                MakeLabel(dialog, "Replacements cost the difference in unit prices. Cheaper units refund prestige. Recruits, revivals and new or restored transports cost full price.",
                     20, 300, 530, 58, Muted, 9);
                 MakeButton(dialog, "Reset", 20, 383, 100, 36, () =>
                 {
@@ -87,10 +87,11 @@ namespace Armageddon
                          "Scripted objectives may still end the mission early.");
                     long cost = charge.Checked ? added.Sum(a => a.PrestigeCost) : 0;
                     long left = (long)funds.Value - cost;
-                    balance.ForeColor = left < 0 ? Color.Salmon : charge.Checked ? Green : Gold;
+                    balance.ForeColor = left < 0 || left > int.MaxValue ? Color.Salmon : charge.Checked ? Green : Gold;
                     balance.Text = !charge.Checked ? $"Charges OFF     /     Save balance   {left} P" :
                         left < 0 ? $"Roster   {cost} P     /     Short by {-left} P" :
-                        $"Roster   {cost} P     /     Save balance   {left} P";
+                        left > int.MaxValue ? "Refund exceeds the prestige limit. Reduce the starting balance." :
+                        $"Roster   {PriceText(cost)}     /     Save balance   {left} P";
                     updating = false;
                 };
                 current.ValueChanged += (s, e) => refresh(false);
@@ -100,7 +101,7 @@ namespace Armageddon
                 charge.CheckedChanged += (s, e) =>
                 {
                     if (!charge.Checked && MessageBox.Show(dialog,
-                        "Disable prestige costs for this save? All pending and future recruits, replacements, revivals and transports will be free until you clear the queue or load another save.",
+                        "Disable prestige charges and refunds for this save? All pending and future roster changes will be free until you clear the queue or load another save.",
                         "Disable prestige costs?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                         MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                         charge.Checked = true;

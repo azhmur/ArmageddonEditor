@@ -22,13 +22,13 @@ namespace Armageddon
             return r.DisplayName(full);
         }
 
-        Profile RosterProfile(Entry r)
+        Profile RosterProfile(Entry r, int? previewXp = null)
         {
             UnitType t, tr;
             types.TryGetValue(r.Id, out t);
             types.TryGetValue(r.Transport, out tr);
             var change = added.FirstOrDefault(a => a.Swap?.Source == r);
-            int experience = change?.Xp ?? r.Xp;
+            int experience = previewXp ?? change?.Xp ?? r.Xp;
             if (change != null)
             {
                 t = change.Type;

@@ -25,6 +25,39 @@ namespace Armageddon.Tests
             return Children(owner).OfType<Button>().Single(b => b.Text == caption);
         }
 
+        static void CheckUnitBrowser(Form form)
+        {
+            var outer = Children(form).OfType<SplitContainer>().Single(c => c.AccessibleName == "Lists and stats");
+            var lists = Children(outer.Panel1).OfType<SplitContainer>().Single();
+            var tree = Children(lists.Panel2).OfType<TreeView>().Single();
+            var card = Children(outer.Panel2).Single(c => c.AccessibleRole == AccessibleRole.Grouping);
+            var selected = tree.SelectedNode;
+            var size = form.Size;
+            form.ClientSize = new Size(1560, 800);
+            outer.SplitterDistance = 880;
+            lists.SplitterDistance = 320;
+            int width = tree.Width, cardWidth = card.Width;
+            lists.SplitterDistance = 390;
+            if (tree.Width != width - 70 || card.Width != cardWidth)
+                throw new InvalidOperationException("Roster splitter did not resize the catalog.");
+            outer.SplitterDistance = 930;
+            if (card.Width != cardWidth - 50)
+                throw new InvalidOperationException("Stats splitter did not resize the card.");
+            form.Size = form.MinimumSize;
+            if (!lists.Panel1Collapsed || tree.Width < 300 || card.Width < 568 || card.Height < 225)
+                throw new InvalidOperationException("Unit panes clipped at minimum size.");
+            ButtonNamed(form, "Roster").PerformClick();
+            if (!lists.Panel2Collapsed || lists.Panel1Collapsed)
+                throw new InvalidOperationException("Cannot access roster in narrow mode.");
+            ButtonNamed(form, "Catalog").PerformClick();
+            form.ClientSize = new Size(1560, 800);
+            if (lists.Panel1Collapsed || lists.Panel2Collapsed || Math.Abs(outer.SplitterDistance - 930) > 1)
+                throw new InvalidOperationException("Unable to restore the three panes.");
+            form.Size = size;
+            if (selected != tree.SelectedNode || card.AccessibleName != ((UnitType)selected.Tag).Full)
+                throw new InvalidOperationException("Resizing changed the selected unit.");
+        }
+
         public static void Run(string root, string sample)
         {
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
@@ -54,13 +87,14 @@ namespace Armageddon.Tests
                         throw new InvalidOperationException("Unexpected preview or price for " + type.Name);
                 }
 
-                var queue = Children(window).OfType<ListBox>().Single();
+                var queue = Children(window).OfType<ListBox>().Single(c => c.AccessibleName == "Pending changes");
                 ButtonNamed(window, "+ Add to reserves").PerformClick();
                 if (queue.Items.Count != 1)
                     throw new InvalidOperationException("Failed to queue a unit.");
                 var heavy = Children(window).OfType<ComboBox>().Single(c => c.AccessibleName == "Heavy damage target");
                 var selected = tree.SelectedNode;
                 var pending = queue.Items[0];
+                CheckUnitBrowser(window);
                 var mordian = rows.Single(n => n.Tag == catalog[43]);
                 if (heavy.SelectedItem != catalog[388] || !heavy.GetItemText(heavy.SelectedItem).Contains("DEF " + catalog[388].Defense) ||
                     !mordian.ToolTipText.Contains(catalog[43].Attack.Description))
@@ -138,37 +172,68 @@ namespace Armageddon.Tests
                 }
                 CheckDialog(window, "Game folder…");
                 CheckDialog(window, "Details");
-                CheckDialog(window, "Roster", roster =>
+                CheckDialog(window, "Roster JSON…", dialog =>
                 {
-                    CheckDialog(roster, "Roster JSON…", dialog =>
-                    {
-                        var text = Children(dialog).OfType<TextBox>().Single();
-                        if (!text.Text.Contains("\"unit\""))
-                            throw new InvalidOperationException("Roster export missing.");
-                        ButtonNamed(dialog, "Preview changes").PerformClick();
-                        if (ButtonNamed(dialog, "Queue changes").Enabled)
-                            throw new InvalidOperationException("Unchanged roster queued.");
-                        text.Text = "[{\"unit\":-1}]";
-                        ButtonNamed(dialog, "Preview changes").PerformClick();
-                        if (ButtonNamed(dialog, "Queue changes").Enabled)
-                            throw new InvalidOperationException("Invalid roster accepted.");
-                    });
-                    var first = save.Reserve.Concat(save.Deployed).FirstOrDefault();
-                    if (first != null && Replacement.Supports(first, catalog))
-                    {
-                        CheckDialog(roster, "Edit XP…", dialog =>
-                        {
-                            var value = Children(dialog).OfType<NumericUpDown>().Single();
-                            if (value.Value != first.Xp)
-                                throw new InvalidOperationException("XP was not loaded.");
-                            value.Value = first.Xp == 200 ? 300 : 200;
-                            ButtonNamed(dialog, "Queue XP").PerformClick();
-                        });
-                        if (queue.Items.Count != 1 || !write.Enabled || ((Addition)queue.Items[0]).PrestigeCost != 0)
-                            throw new InvalidOperationException("XP queue failed.");
-                        CheckDialog(roster, "Replace unit…");
-                    }
+                    var text = Children(dialog).OfType<TextBox>().Single();
+                    if (!text.Text.Contains("\"unit\""))
+                        throw new InvalidOperationException("Roster export missing.");
+                    ButtonNamed(dialog, "Preview changes").PerformClick();
+                    if (ButtonNamed(dialog, "Queue changes").Enabled)
+                        throw new InvalidOperationException("Unchanged roster queued.");
+                    text.Text = "[{\"unit\":-1}]";
+                    ButtonNamed(dialog, "Preview changes").PerformClick();
+                    if (ButtonNamed(dialog, "Queue changes").Enabled)
+                        throw new InvalidOperationException("Invalid roster accepted.");
                 });
+                var roster = Children(window).OfType<ListBox>().Single(c => c.AccessibleName == "Campaign roster");
+                if (!roster.Visible)
+                    ButtonNamed(window, "Roster").PerformClick();
+                var expectedRoster = save.Reserve.Concat(save.Deployed).Concat(save.Lost);
+                if (!roster.Items.Cast<Entry>().Select(r => r.Number).SequenceEqual(expectedRoster.Select(r => r.Number)))
+                    throw new InvalidOperationException("Roster must end with casualties.");
+                var first = save.Reserve.Concat(save.Deployed).FirstOrDefault();
+                if (first != null && Replacement.Supports(first, catalog))
+                {
+                    roster.SelectedIndex = 0;
+                    var value = Children(window).OfType<NumericUpDown>().Single(c => c.AccessibleName == "Unit XP");
+                    if (card.AccessibleName != catalog[first.Id].Full || value.Value != first.Xp)
+                        throw new InvalidOperationException("Roster card or veteran XP missing.");
+                    value.Value = first.Xp == 200 ? 300 : 200;
+                    ButtonNamed(window, "Queue XP").PerformClick();
+                    if (queue.Items.Count != 1 || !write.Enabled || ((Addition)queue.Items[0]).PrestigeCost != 0)
+                        throw new InvalidOperationException("XP queue failed.");
+                    var choices = rows.Where(n => Replacement.CanChoose(first, (UnitType)n.Tag, catalog))
+                        .OrderBy(n => ((UnitType)n.Tag).Cost).ToList();
+                    foreach (var row in new[] { choices.First(), choices.Last() })
+                    {
+                        tree.SelectedNode = row;
+                        var target = (UnitType)row.Tag;
+                        long delta = (long)target.Cost - catalog[first.Id].Cost;
+                        string expected = delta < 0 ? $"Refund {-delta} P" : $"Cost {delta} P";
+                        if (card.AccessibleName != target.Full)
+                            throw new InvalidOperationException("Card did not follow catalog selection.");
+                        Children(window).OfType<Button>().Single(b => b.Text.EndsWith(expected)).PerformClick();
+                        var swap = queue.Items.Cast<Addition>().Single();
+                        if (swap.Type != target || swap.PrestigeCost != delta || swap.Xp != value.Value)
+                            throw new InvalidOperationException("Inline replacement price or XP incorrect.");
+                    }
+                    ButtonNamed(window, "Clear").PerformClick();
+                }
+                if (save.Lost.Count > 0)
+                {
+                    ButtonNamed(window, $"Lost units ({save.Lost.Count})").PerformClick();
+                    if (roster.SelectedIndex != save.Reserve.Count + save.Deployed.Count)
+                        throw new InvalidOperationException("Lost unit jump failed.");
+                    if (Addition.Restore(save.Lost[0], catalog) != null)
+                    {
+                        Children(window).OfType<Button>().Single(b => b.Text.StartsWith("Revive   •")).PerformClick();
+                        if (queue.Items.Cast<Addition>().Single().Revival.Number != save.Lost[0].Number)
+                            throw new InvalidOperationException("Inline revival failed.");
+                        ButtonNamed(window, "Undo revival").PerformClick();
+                        if (queue.Items.Count != 0)
+                            throw new InvalidOperationException("Undo revival failed.");
+                    }
+                }
                 ButtonNamed(window, "Clear").PerformClick();
             }
         }
