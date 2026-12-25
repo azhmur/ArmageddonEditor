@@ -1,5 +1,5 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.1 Preview 1
+1.5.1 Preview 2
 Classic v1.10 and Community v1.11 with MegaMod • Windows
 
 Run ArmageddonEditor.exe on Windows with .NET Framework 4.8.
@@ -10,6 +10,9 @@ If the game cannot be found, this dialog opens automatically. To return to
 automatic detection, choose Detect Steam and then Use folder.
 
 THE MAIN WINDOW
+
+The editor opens centered above the taskbar on a 1900 x 1080 desktop.
+It uses the available work area and can still be maximized or resized.
 
 The roster is on the left, the unit catalog in the middle and the stats
 card on the right. Click a unit in either list to see its card. Drag the

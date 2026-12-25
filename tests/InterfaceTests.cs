@@ -33,6 +33,17 @@ namespace Armageddon.Tests
             var card = Children(outer.Panel2).Single(c => c.AccessibleRole == AccessibleRole.Grouping);
             var selected = tree.SelectedNode;
             var size = form.Size;
+            var desktop = new Rectangle(0, 0, 1900, 1080 - 48);
+            var bounds = Editor.InitialBounds(desktop);
+            if (!desktop.Contains(bounds) || bounds.Bottom > desktop.Bottom - 8 ||
+                Editor.InitialBounds(new Rectangle(-1900, 48, 1900, 1032)).Location != new Point(-1892, 56))
+                throw new InvalidOperationException("Startup bounds overlap the taskbar or the wrong monitor.");
+            form.Size = bounds.Size;
+            var saveButton = ButtonNamed(form, "Save new copy…");
+            if (lists.Panel1Collapsed || lists.Panel2Collapsed || card.Width < 718 ||
+                tree.ClientSize.Width - 192 < 386 ||
+                !form.ClientRectangle.Contains(form.RectangleToClient(saveButton.RectangleToScreen(saveButton.ClientRectangle))))
+                throw new InvalidOperationException("Default panes or save controls do not fit at 1900 x 1080.");
             form.ClientSize = new Size(1560, 800);
             outer.SplitterDistance = 880;
             lists.SplitterDistance = 320;

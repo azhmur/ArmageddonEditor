@@ -61,7 +61,9 @@ namespace Armageddon
         SplitContainer browser, lists;
         Button toggleRoster;
         bool compactLayout, hideRoster, arranging;
-        double listShare = 0.60, rosterShare = 0.43;
+        // Give the catalog room for the longest MegaMod name and keep the
+        // stats card wide enough for the ammo and per-hex columns.
+        double listShare = 0.603, rosterShare = 0.416;
 
         void ShowList(bool showRoster)
         {

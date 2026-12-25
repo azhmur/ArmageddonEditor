@@ -38,6 +38,16 @@ namespace Armageddon
         {
             AutoPopDelay = 12000
         };
+        internal static Rectangle InitialBounds(Rectangle area)
+        {
+            // Outer dimensions include the title bar and borders. Leave 8 px
+            // on each side of a 1900 x 1080 display with a 48 px taskbar.
+            int width = Math.Min(1884, area.Width - 16);
+            int height = Math.Min(1016, area.Height - 16);
+            return new Rectangle(area.Left + (area.Width - width) / 2,
+                area.Top + (area.Height - height) / 2, width, height);
+        }
+
         public Editor(UnitCatalog catalog, string initial)
         {
             types = catalog;
@@ -47,7 +57,7 @@ namespace Armageddon
             BackColor = Ink;
             ForeColor = White;
             AutoScaleMode = AutoScaleMode.None;
-            StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.Manual;
             ClientSize = new Size(1056, 656);
             MinimumSize = new Size(990, 650);
             DoubleBuffered = true;
@@ -75,8 +85,7 @@ namespace Armageddon
                 actions.SetBounds(w - 20 - controls, 113 + body, controls, footer);
             };
             ClientSizeChanged += (s, e) => arrange();
-            var area = Screen.FromControl(this).WorkingArea;
-            ClientSize = new Size(Math.Min(2020, area.Width - 40), Math.Min(940, area.Height - 62));
+            Bounds = InitialBounds(Screen.FromPoint(Cursor.Position).WorkingArea);
             arrange();
             browser.SplitterMoved += (s, e) =>
             {
