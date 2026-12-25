@@ -228,6 +228,25 @@ namespace Armageddon.Tests
                         if (swap.Type != target || swap.PrestigeCost != delta || swap.Xp != value.Value)
                             throw new InvalidOperationException("Inline replacement price or XP incorrect.");
                     }
+                    // Reuse the same catalog selection for another roster slot.
+                    var firstSwap = (Addition)queue.Items[0];
+                    var second = roster.Items.Cast<Entry>().Take(save.Reserve.Count + save.Deployed.Count)
+                        .Skip(1).FirstOrDefault(r => Replacement.Supports(r, catalog) &&
+                            Replacement.CanChoose(r, firstSwap.Type, catalog));
+                    if (second != null)
+                    {
+                        roster.SelectedItem = second;
+                        var button = Children(window).OfType<Button>().Single(b => b.Text.StartsWith("Replace"));
+                        if (!button.Enabled || tree.SelectedNode.Tag != firstSwap.Type || card.AccessibleName != catalog[second.Id].Full)
+                            throw new InvalidOperationException("Selecting another roster unit lost the replacement target.");
+                        button.PerformClick();
+                        if (queue.Items.Count != 2 || queue.Items[0] != firstSwap || button.Enabled)
+                            throw new InvalidOperationException("Repeated replacement changed the first slot.");
+                        var secondSwap = (Addition)queue.Items[1];
+                        if (secondSwap.Swap.Source != second || secondSwap.Type != firstSwap.Type ||
+                            secondSwap.Xp != second.Xp || secondSwap.PrestigeCost != (long)firstSwap.Type.Cost - catalog[second.Id].Cost)
+                            throw new InvalidOperationException("Repeated replacement used stale roster details.");
+                    }
                     ButtonNamed(window, "Clear").PerformClick();
                 }
                 if (save.Lost.Count > 0)

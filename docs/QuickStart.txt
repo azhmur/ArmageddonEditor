@@ -1,5 +1,5 @@
 Warhammer 40k Armageddon Save Game Editor
-1.5.1
+1.5.2 Preview 1
 Classic v1.10 and Community v1.11 with MegaMod • Windows
 
 Run ArmageddonEditor.exe on Windows with .NET Framework 4.8.
@@ -100,7 +100,9 @@ REPLACE A ROSTER UNIT
 2. Select a new type in the catalog. The card shows the catalog price
    and XP preview. Below the roster, check the actual veteran XP, strength,
    transport and cost or refund. On narrow screens switch back to Roster.
-3. Click Replace. Choose another type and click Update to revise the swap.
+3. Click Replace. To use the same type again, select another compatible
+   roster unit and click Replace. The catalog keeps your choice.
+   Choose another type and click Update to revise a pending swap.
    Remove cancels the pending change. Save new copy applies all changes.
 
 Replacements keep their position, unit number, custom name, XP, morale,
