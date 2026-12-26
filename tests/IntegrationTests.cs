@@ -104,7 +104,7 @@ namespace Armageddon.Tests
             foreach (var target in AttackEstimate.HeavyTargets(types))
             {
                 var estimate = new AttackEstimate(types[170], types[319], target);
-                Assert(estimate.Heavy > 0 && estimate.Heavy <= target.Size * target.Hp + 0.0001);
+                Assert(estimate.Heavy > 0);
             }
             var four = types[622];
             var three = new UnitType
@@ -120,7 +120,7 @@ namespace Armageddon.Tests
         static void CheckClassic(UnitCatalog types)
         {
             Assert(types[694].Attack.Heavy == 0 && types[694].Attack.Light == 0);
-            Assert(Math.Abs(types[6].Attack.Light - 16.47) < 0.001 && types[6].Attack.Heavy == 0);
+            Assert(Math.Abs(new AttackEstimate(types[6], types[319], types[388]).Light - 16.47) < 0.001 && types[6].Attack.Heavy == 0);
             Assert(types[170].Attack.Heavy > 0 && types[622].Attack.Light > types[6].Attack.Light);
             // Mordian Anti-Tank fields 20 standard lascannons at 50% accuracy.
             // At one hex, nine hits are expected. After 20% piercing, damage
@@ -131,11 +131,10 @@ namespace Armageddon.Tests
             var light = types[43].Attack.Light;
             foreach (var target in AttackEstimate.HeavyTargets(types))
             {
-                UnitCatalog.SetTargets(types, types[319], target);
+                UnitCatalog.SetTargets(types, types[308], target);
                 Assert(types[43].Attack.Light == light);
-                Assert(types.Values.All(t => t.Attack.Light >= 0 && t.Attack.Light <= 50.0001 &&
-                    t.Attack.HeavyTarget == target && t.Attack.Heavy >= 0 &&
-                    t.Attack.Heavy <= target.Size * target.Hp + 0.0001));
+                Assert(types.Values.All(t => t.Attack.Light >= 0 &&
+                    t.Attack.HeavyTarget == target && t.Attack.Heavy >= 0));
                 if (target.Id == 423)
                     Assert(Math.Abs(types[43].Attack.Heavy - 0.99) < 0.00001);
             }
@@ -143,10 +142,10 @@ namespace Armageddon.Tests
             {
                 UnitCatalog.SetTargets(types, target, types[388]);
                 Assert(types.Values.All(t => t.Attack.LightTarget == target &&
-                    t.Attack.Light >= 0 && t.Attack.Light <= target.Size * target.Hp + 0.0001));
+                    t.Attack.Light >= 0));
                 Assert(Math.Abs(types[43].Attack.Heavy - 3.87) < 0.00001);
             }
-            UnitCatalog.SetTargets(types, types[319], types[388]);
+            UnitCatalog.SetTargets(types, types[308], types[388]);
             var trained = types[43].Attack.AtXp(200);
             Assert(trained.Bonus.Rank == 2 && trained.Bonus.Attack == 2 && trained.Bonus.Defense == 2 &&
                 trained.Bonus.Accuracy == 10 && trained.Bonus.Initiative == 2);
@@ -165,6 +164,7 @@ namespace Armageddon.Tests
             if (!Directory.EnumerateFiles(args[1], "*.whsav").Any())
                 throw new InvalidDataException("The sample folder contains no saves.");
             var types = UnitCatalog.Load(args[0]);
+            Assert(types.Values.All(t => t.Attack.LightTarget == types[308]));
             if (types.IsMegaMod)
                 CheckMegaMod(types);
             else

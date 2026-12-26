@@ -29,8 +29,31 @@ namespace Armageddon.Tests
             throw new InvalidOperationException("An invalid save or edit was accepted.");
         }
 
+        static void CheckAttackEstimates()
+        {
+            var weapon = new Weapon
+            {
+                MinRange = 1, MaxRange = 1, Accuracy = "100%", PerHex = "0%",
+                Strength = "50", Piercing = "0%", Shots = "2"
+            };
+            var attacker = new UnitType
+            {
+                Size = 1, Ranged = "100%", Melee = "100%", Traits = "", Armament = new[] { weapon }
+            };
+            var small = new UnitType { Size = 1, Hp = 2, Defense = "0" };
+            var large = new UnitType { Size = 500, Hp = 2, Defense = "0" };
+            var estimate = new AttackEstimate(attacker, small, large);
+            // The first shot does 1 or 2 HP equally often. If it kills, the second
+            // faces a fresh model. Otherwise it can remove only the remaining HP.
+            Require(Math.Abs(estimate.Light - 2.75) < 0.00001, "Damage must continue after a kill without spilling within a shot.");
+            Require(estimate.Light == estimate.Heavy, "Target model count must not affect the estimate.");
+            var oneHp = new UnitType { Size = 1, Hp = 1, Defense = "0" };
+            Require(new AttackEstimate(attacker, oneHp, oneHp).Light == 2, "One-HP targets must count every damaging shot.");
+        }
+
         public static void Run()
         {
+            CheckAttackEstimates();
             foreach (int rulesSize in new[]
             {
                 384,

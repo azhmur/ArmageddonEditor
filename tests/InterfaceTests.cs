@@ -121,13 +121,13 @@ namespace Armageddon.Tests
                 });
                 heavy.SelectedItem = catalog[388];
                 var light = Children(window).OfType<ComboBox>().Single(c => c.AccessibleName == "Light damage target");
-                if (light.SelectedItem != catalog[319])
+                if (light.SelectedItem != catalog[308])
                     throw new InvalidOperationException("Wrong default light target.");
                 light.SelectedItem = catalog[309];
                 if (!card.AccessibleDescription.Contains(catalog[309].Name) || !mordian.ToolTipText.Contains("Skullhamma") ||
                     tree.SelectedNode != selected || queue.Items[0] != pending)
                     throw new InvalidOperationException("Light target update affected the queue or heavy target.");
-                light.SelectedItem = catalog[319];
+                light.SelectedItem = catalog[308];
                 var recruitXp = Children(window).OfType<NumericUpDown>().Single(c => c.AccessibleName == "XP each");
                 recruitXp.Value = 200;
                 if (!mordian.ToolTipText.Contains(catalog[43].Attack.AtXp(200).Description))

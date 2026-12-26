@@ -9,7 +9,7 @@ namespace Armageddon.Core
     // See the "Attack estimates" section in README.md for assumptions.
     public sealed class AttackEstimate
     {
-        public const int DefaultLightId = 319, DefaultHeavyId = 388;
+        public const int DefaultLightId = 308, DefaultHeavyId = 388;
         public UnitType LightTarget { get; }
         public UnitType HeavyTarget { get; }
         readonly UnitType attacker;
@@ -19,7 +19,7 @@ namespace Armageddon.Core
         public double Heavy { get; }
         public string LightText => Format(Light);
         public string HeavyText => Format(Heavy);
-        public string Description => $"Expected HP damage at best range\nL   {Matchup(LightTarget, LightText)}\nH   {Matchup(HeavyTarget, HeavyText)}" +
+        public string Description => $"Expected HP damage at best range (uncapped)\nL   {Matchup(LightTarget, LightText)}\nH   {Matchup(HeavyTarget, HeavyText)}" +
             $"\nFull strength, rank {Bonus.Rank}, neutral morale, open ground.";
 
         static string Matchup(UnitType target, string damage) => target == null ? "No target" :
@@ -69,71 +69,73 @@ namespace Armageddon.Core
             if (!int.TryParse(target.Defense, out var defense) ||
                 !int.TryParse(unit.Ranged.TrimEnd('%'), out var ranged) ||
                 !int.TryParse(unit.Melee.TrimEnd('%'), out var melee) ||
-                unit.Size > 500 || target.Size > 100 || (long)target.Size * target.Hp > 10000 ||
+                unit.Size > 500 || target.Hp < 1 || target.Hp > 10000 ||
                 unit.Armament.Any(w => w.Strength == null || w.MaxRange > 30))
                 return double.NaN;
 
             bool assault = unit.Traits.Split(',').Any(s => s.Trim().Equals("Assault", StringComparison.OrdinalIgnoreCase));
             int maxRange = Math.Max(1, unit.Armament.Max(w => w.MaxRange));
-            int health = target.Size * target.Hp;
+            int modelHp = target.Hp;
             double best = 0;
             for (int range = 1; range <= maxRange; range++)
             {
-                // Distribution of remaining health. Each shot can kill at most
-                // one model, and surplus damage cannot spill into the next one.
-                var state = new double[health + 1];
-                state[health] = 1;
+                // Track only the current model. A fresh one takes its place after each kill.
+                var state = new double[modelHp + 1];
+                state[modelHp] = 1;
+                double damage = 0;
                 foreach (var w in unit.Armament)
                     if (w.MinRange <= range && range <= w.MaxRange)
-                        Volley(state, w, unit.Size, ranged + Bonus.Accuracy, range, target.Hp, defense);
+                        damage += Volley(state, w, unit.Size, ranged + Bonus.Accuracy, range, modelHp, defense);
                 if (range == 1 && assault)
                     foreach (var w in unit.Armament)
                         if (w.MinRange <= 1)
-                            Volley(state, w, unit.Size, melee + Bonus.Accuracy, 0, target.Hp, defense);
-
-                double damage = 0;
-                for (int hp = 0; hp < health; hp++)
-                    damage += (health - hp) * state[hp];
+                            damage += Volley(state, w, unit.Size, melee + Bonus.Accuracy, 0, modelHp, defense);
                 best = Math.Max(best, damage);
             }
             return best;
         }
 
-        void Volley(double[] state, Weapon w, int models, int accuracy, int range, int modelHp, int defense)
+        double Volley(double[] state, Weapon w, int models, int accuracy, int range, int modelHp, int defense)
         {
             double margin = int.Parse(w.Strength) + Bonus.Attack - defense * (1 - Chance(int.Parse(w.Piercing.TrimEnd('%'))));
             double weapon = int.Parse(w.Accuracy.TrimEnd('%')) + range * int.Parse(w.PerHex.TrimEnd('%'));
             double hit = Chance(accuracy) * Chance(weapon) * Chance(50 + margin);
             if (hit <= 0 || !int.TryParse(w.Shots, out int shots) || shots < 1 || shots > 100)
-                return;
+                return 0;
+            int totalShots = shots * models;
+            if (modelHp == 1)
+                return totalShots * hit;
 
             double two = Math.Min(0.4, Chance(margin));
             double three = Math.Min(0.3, Chance(margin - 40));
             double four = Math.Min(0.2, Chance(margin - 70));
             double kill = Math.Min(0.1, Chance(margin - 90));
             double one = 1 - two - three - four - kill;
-            for (int shot = 0; shot < shots * models; shot++)
+            double damage = 0;
+            for (int shot = 0; shot < totalShots; shot++)
             {
-                // Ascending order updates each starting state exactly once.
-                for (int hp = 1; hp < state.Length; hp++)
+                // Process smaller HP states first and restart killed models after the shot.
+                for (int hp = 1; hp <= modelHp; hp++)
                 {
                     double mass = state[hp] * hit;
                     if (mass == 0)
                         continue;
-                    int floor = (hp - 1) / modelHp * modelHp;
+                    int afterTwo = Math.Max(0, hp - 2);
+                    int afterThree = Math.Max(0, hp - 3);
+                    int afterFour = Math.Max(0, hp - 4);
                     state[hp] -= mass;
-                    if (modelHp == 1)
-                        state[hp - 1] += mass;
-                    else
-                    {
-                        state[hp - 1] += mass * one;
-                        state[Math.Max(floor, hp - 2)] += mass * two;
-                        state[Math.Max(floor, hp - 3)] += mass * three;
-                        state[Math.Max(floor, hp - 4)] += mass * four;
-                        state[floor] += mass * kill;
-                    }
+                    state[hp - 1] += mass * one;
+                    state[afterTwo] += mass * two;
+                    state[afterThree] += mass * three;
+                    state[afterFour] += mass * four;
+                    state[0] += mass * kill;
+                    damage += mass * (one + two * (hp - afterTwo) + three * (hp - afterThree) +
+                        four * (hp - afterFour) + kill * hp);
                 }
+                state[modelHp] += state[0];
+                state[0] = 0;
             }
+            return damage;
         }
     }
 }

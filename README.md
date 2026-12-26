@@ -8,7 +8,7 @@
 
 Edit single-player campaign saves from **Warhammer 40,000 Armageddon** on Windows. The editor supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
-**Version 1.5.2 is unsigned.** Windows may show an unknown publisher warning. The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.2) include the SHA-256 checksum for the executable.
+**Version 1.5.3 is signed with a Certum code-signing certificate.** The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.3) include the SHA-256 checksum for the executable.
 
 ![MegaMod catalog filtered to Death Korps units. The selected Grenadiers have four weapons and cost 90 prestige to recruit.](docs/screenshots/catalog.png)
 
@@ -89,11 +89,11 @@ The unit and transport accept IDs or unambiguous catalog names. The optional nam
 
 ### Attack estimates
 
-Use **L target** to choose Ork infantry and **H target** to choose an armored opponent. The defaults are Gretchin and a Skullhamma Battlefortress. In Classic they have 9 and 90 defense respectively. In the MegaMod catalog shown above they have 19 and 98. Switching either target updates the catalog, unit card and detail views without editing the save.
+Use **L target** to choose Ork infantry and **H target** to choose an armored opponent. The defaults are Slugga Boyz and a Skullhamma Battlefortress. In Classic they have 31 and 90 defense respectively. In MegaMod they have 46 and 98. Switching either target updates the catalog, unit card and detail views without editing the save.
 
 In Classic, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. At zero XP and one hex, Mordian Anti-Tank scores nine expected hits, averaging 3.87 HP against the Skullhamma and 0.99 against the Gargant.
 
-Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The model tracks remaining HP after each shot so damage cannot spill over to another model or exceed the target's health. A dash signals missing data.
+Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The estimate assumes a fresh model of the same type takes the place of each casualty. This lets the HP estimate exceed the target squad's total HP. Excess damage from a single shot is discarded when it kills a model. A dash signals missing data.
 
 The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It uses the attacker's previewed XP, an unranked target, neutral morale and open ground. It omits cover, retaliation, initiative order, special effects and scripted modifiers. Actual battle results vary.
 
