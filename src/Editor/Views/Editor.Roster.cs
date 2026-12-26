@@ -165,7 +165,7 @@ namespace Armageddon
             cardSource.Text = (IsLost(unit) ? "LOST" : "ROSTER") + $"    /    {p.Title}    /    {value} XP" +
                 (p.Transport == null ? "" : "    /    " + p.Transport.Name);
             hints.SetToolTip(cardSource, p.Context);
-            hints.SetToolTip(card, p.Type?.Attack.AtXp(value).Description ?? p.Context);
+            hints.SetToolTip(card, card.AttackHint ?? p.Context);
             viewStats.Enabled = true;
             add.Enabled = false;
             UpdateRosterActions();

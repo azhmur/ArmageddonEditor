@@ -172,7 +172,7 @@ namespace Armageddon
             cardSource.Text = $"CATALOG    /    {xp.Value} XP";
             card.Display(t, leaves.Count == 0, (int)xp.Value);
             hints.SetToolTip(cardSource, t?.Full ?? "");
-            hints.SetToolTip(card, t?.Attack.AtXp((int)xp.Value).Description ?? "");
+            hints.SetToolTip(card, card.AttackHint ?? "");
             viewStats.Enabled = t != null;
             add.Enabled = t != null && save != null;
             UpdateRosterActions();

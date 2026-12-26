@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -19,6 +20,8 @@ namespace Armageddon
 
             Image portrait;
             AttackEstimate estimate;
+            string lightBonus, heavyBonus;
+            internal string AttackHint { get; private set; }
             bool noMatches;
             public UnitCard()
             {
@@ -32,6 +35,13 @@ namespace Armageddon
             public void Display(UnitType t, bool empty, int xp = 0)
             {
                 estimate = t?.Attack.AtXp(xp);
+                var baseline = t?.Attack.AtXp(0);
+                lightBonus = estimate == null ? null : DamageBonus(estimate.Light, baseline.Light);
+                heavyBonus = estimate == null ? null : DamageBonus(estimate.Heavy, baseline.Heavy);
+                AttackHint = estimate == null ? null : estimate.Description +
+                    $"\n\nXP contribution in HP compared with 0 XP" +
+                    $"\nL   {DamageHint(baseline.LightText, lightBonus)}" +
+                    $"\nH   {DamageHint(baseline.HeavyText, heavyBonus)}";
                 if (t != Current)
                 {
                     if (portrait != null)
@@ -57,9 +67,27 @@ namespace Armageddon
                 AccessibleName = t == null ? "Unit stats" : t.Full;
                 AccessibleDescription = t == null ? "" : string.Format("{0} models, {1} HP each, defense {2}, initiative {3}, movement {4}, spotting {5}, melee {6}, ranged {7}, cost {8}. {9}. {10}", t.Size, t.Hp, t.Defense, t.Initiative, t.Movement, t.Sight, t.Melee, t.Ranged, t.Cost, t.Traits, t.Weapons);
                 if (t != null)
-                    AccessibleDescription += ". " + estimate.Description;
+                    AccessibleDescription += ". " + AttackHint;
                 Invalidate();
             }
+
+            static string DamageBonus(double total, double baseline)
+            {
+                if (double.IsNaN(total) || double.IsNaN(baseline))
+                    return null;
+                double delta = total - baseline;
+                if (Math.Abs(delta) < 1e-9)
+                    return "0.0";
+                string amount = Math.Abs(delta) < 0.05 ? "<0.1" :
+                    Math.Abs(delta).ToString("0.0", CultureInfo.InvariantCulture);
+                return (delta > 0 ? "+" : "−") + amount;
+            }
+
+            static string WithDamageBonus(string total, string bonus) =>
+                bonus == null || bonus == "0.0" ? total : $"{total} ({bonus})";
+
+            static string DamageHint(string baseline, string bonus) =>
+                bonus == null ? "Damage estimate unavailable" : $"{baseline} base, {bonus} from XP";
 
             protected override void Dispose(bool disposing)
             {
@@ -117,28 +145,10 @@ namespace Armageddon
                 int table = h - 5 * row - 5;
                 int traitH = dense ? 25 : 34;
                 int hero = table - traitH - margin;
-                int artWidth = Math.Min(w / 4, hero);
-                int x = 14 + artWidth + 14, space = Width - x - 14;
-                Fill(g, Ink, 14, margin, artWidth, hero);
-                if (portrait != null)
-                {
-                    float scale = Math.Min((artWidth - 4f) / portrait.Width, (hero - 4f) / portrait.Height);
-                    int pw = (int)(scale * portrait.Width), ph = (int)(scale * portrait.Height);
-                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(portrait, 14 + (artWidth - pw) / 2, margin + (hero - ph) / 2, pw, ph);
-                }
-
                 int header = Math.Min(74, Math.Max(45, hero / 3));
+                int cellHeight = (hero - header) / 2;
                 var bonus = estimate.Bonus;
-                string kind = t.FactionName + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
-                if (bonus.Rank > 0)
-                    kind = "Rank " + bonus.Rank + "   /   " + kind;
-                Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);
-                Print(g, "Cost  " + t.Cost, heading, Green, x + space - 108, margin, 108, header * 2 / 5, RightAlign);
-                var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big :
-                    TextRenderer.MeasureText(t.Name, compact).Width <= space ? compact : heading;
-                Print(g, t.Name, title, White, x, margin + header * 2 / 5, space, header - header * 2 / 5);
-                int gridY = margin + header, cellHeight = (hero - header) / 2;
+                var numberFont = bonus.Rank > 0 || cellHeight < 43 ? heading : value;
                 var labels = new[]
                 {
                     "Models",
@@ -165,16 +175,64 @@ namespace Armageddon
                     Experience.Value(t.Ranged, bonus.Accuracy),
                     estimate.HeavyText
                 };
-                for (int k = 0; k < 10; k++)
+                numbers[4] = WithDamageBonus(numbers[4], lightBonus);
+                numbers[9] = WithDamageBonus(numbers[9], heavyBonus);
+
+                const int columns = 5;
+                var minimum = new int[columns];
+                for (int k = 0; k < numbers.Length; k++)
                 {
-                    int cx = x + (k % 5) * space / 5, cy = gridY + (k / 5) * cellHeight;
-                    int cw = space / 5;
+                    int labelWidth = TextRenderer.MeasureText(g, labels[k], small, Size.Empty, TextFormatFlags.NoPadding).Width + 7;
+                    int numberWidth = TextRenderer.MeasureText(g, numbers[k], numberFont, Size.Empty, TextFormatFlags.NoPadding).Width + 8;
+                    int column = k % columns;
+                    minimum[column] = Math.Max(minimum[column], Math.Max(labelWidth, numberWidth));
+                }
+
+                int gridMinimum = minimum.Sum();
+                int spaceWithNoArt = w - 14;
+                int artWidth = Math.Min(Math.Min(w / 4, hero), Math.Max(0, spaceWithNoArt - gridMinimum));
+                int x = 14 + artWidth + 14, space = Width - x - 14;
+                Fill(g, Ink, 14, margin, artWidth, hero);
+                if (portrait != null && artWidth > 4 && hero > 4)
+                {
+                    float scale = Math.Min((artWidth - 4f) / portrait.Width, (hero - 4f) / portrait.Height);
+                    int pw = (int)(scale * portrait.Width), ph = (int)(scale * portrait.Height);
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.DrawImage(portrait, 14 + (artWidth - pw) / 2, margin + (hero - ph) / 2, pw, ph);
+                }
+
+                string kind = t.FactionName + "   /   " + UnitType.Classes[t.Class] + "   /   #" + t.Id;
+                if (bonus.Rank > 0)
+                    kind = "Rank " + bonus.Rank + "   /   " + kind;
+                Print(g, kind, caption, Gold, x, margin, space - 106, header * 2 / 5);
+                Print(g, "Cost  " + t.Cost, heading, Green, x + space - 108, margin, 108, header * 2 / 5, RightAlign);
+                var title = TextRenderer.MeasureText(t.Name, big).Width <= space ? big :
+                    TextRenderer.MeasureText(t.Name, compact).Width <= space ? compact : heading;
+                Print(g, t.Name, title, White, x, margin + header * 2 / 5, space, header - header * 2 / 5);
+                int gridY = margin + header;
+                var edges = new int[columns + 1];
+                int extraSpace = space - gridMinimum;
+                int used = 0;
+                for (int column = 0; column < columns; column++)
+                {
+                    used += minimum[column];
+                    // Keep the measured widths and share the rest between columns.
+                    // At extreme scaling, compress proportionally and retain the full hover hint.
+                    edges[column + 1] = extraSpace >= 0
+                        ? used + extraSpace * (column + 1) / columns
+                        : (int)((long)used * space / gridMinimum);
+                }
+                for (int k = 0; k < numbers.Length; k++)
+                {
+                    int column = k % columns;
+                    int cx = x + edges[column], cy = gridY + (k / columns) * cellHeight;
+                    int cw = edges[column + 1] - edges[column];
                     int labelH = cellHeight * 45 / 100;
                     Fill(g, Field, cx, cy, cw - 3, cellHeight - 3);
                     Print(g, labels[k], small, Muted, cx + 4, cy + 1, cw - 7, labelH);
-                    bool boosted = numbers[k].Contains("(+");
-                    var numberFont = boosted ? (cw < 88 ? small : heading) : cellHeight < 43 ? heading : value;
-                    Print(g, numbers[k], numberFont, k == 9 ? Color.LightSkyBlue : boosted || k == 4 || k >= 7 ? Green : White, cx + 5, cy + labelH - 1, cw - 8, cellHeight - labelH - 2);
+                    bool boosted = numbers[k].Contains("(+") || numbers[k].Contains("(−");
+                    Print(g, numbers[k], numberFont, k == 9 ? Color.LightSkyBlue : boosted || k == 4 || k >= 7 ? Green : White,
+                        cx + 5, cy + labelH - 1, cw - 8, cellHeight - labelH - 2);
                 }
 
                 int traitsY = table - traitH;

@@ -129,8 +129,13 @@ namespace Armageddon.Tests
                     throw new InvalidOperationException("Light target update affected the queue or heavy target.");
                 light.SelectedItem = catalog[308];
                 var recruitXp = Children(window).OfType<NumericUpDown>().Single(c => c.AccessibleName == "XP each");
+                tree.SelectedNode = mordian;
+                if (!card.AccessibleDescription.Contains("H   " + catalog[43].Attack.HeavyText + " base, 0.0 from XP"))
+                    throw new InvalidOperationException("The card did not show zero XP contribution.");
                 recruitXp.Value = 200;
-                if (!mordian.ToolTipText.Contains(catalog[43].Attack.AtXp(200).Description))
+                if (!mordian.ToolTipText.Contains(catalog[43].Attack.AtXp(200).Description) ||
+                    !card.AccessibleDescription.Contains("L   " + catalog[43].Attack.LightText + " base, +") ||
+                    !card.AccessibleDescription.Contains("H   " + catalog[43].Attack.HeavyText + " base, +"))
                     throw new InvalidOperationException("XP preview did not update.");
                 recruitXp.Value = 0;
                 ButtonNamed(window, "Remove").PerformClick();

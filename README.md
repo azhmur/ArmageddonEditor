@@ -8,7 +8,7 @@
 
 Edit single-player campaign saves from **Warhammer 40,000 Armageddon** on Windows. The editor supports Classic v1.10 and Community v1.11 with MegaMod, both using save format 14.
 
-**Version 1.5.3 is signed with a Certum code-signing certificate.** The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.3) include the SHA-256 checksum for the executable.
+**Version 1.5.4 is signed with a Certum code-signing certificate.** The [release notes](https://github.com/azhmur/ArmageddonEditor/releases/tag/v1.5.4) include the SHA-256 checksum for the executable.
 
 ![MegaMod catalog filtered to Death Korps units. The selected Grenadiers have four weapons and cost 90 prestige to recruit.](docs/screenshots/catalog.png)
 
@@ -93,7 +93,7 @@ Use **L target** to choose Ork infantry and **H target** to choose an armored op
 
 In Classic, a standard lascannon has strength 65 and ignores 20% of defense. The Skullhamma's effective defense is 72, giving a hit a 43% chance to damage it. A Gargant's effective defense is 104, reducing that chance to 11%. At zero XP and one hex, Mordian Anti-Tank scores nine expected hits, averaging 3.87 HP against the Skullhamma and 0.99 against the Gargant.
 
-Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The estimate assumes a fresh model of the same type takes the place of each casualty. This lets the HP estimate exceed the target squad's total HP. Excess damage from a single shot is discarded when it kills a model. A dash signals missing data.
+Each estimate uses one full-strength attack at the most effective legal range for that target, including the melee round for assault units. Estimates combine model count, shots, accuracy, range loss, armor piercing and defense. The estimate assumes a fresh model of the same type takes the place of each casualty. This lets the HP estimate exceed the target squad's total HP. Excess damage from a single shot is discarded when it kills a model. On the unit card, the number in parentheses shows how much the selected XP adds to each attack estimate when space allows. Hover over the card to see the zero-XP baseline and XP contribution for both targets. A dash signals missing data.
 
 The calculation follows the community [Guide to Game Mechanics](https://steamcommunity.com/app/312370/discussions/0/1458455461491282867/). It uses the attacker's previewed XP, an unranked target, neutral morale and open ground. It omits cover, retaliation, initiative order, special effects and scripted modifiers. Actual battle results vary.
 
